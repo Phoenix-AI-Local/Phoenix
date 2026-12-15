@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="de">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phoenix Scheduler & Cron - Phoenix AI</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Fira+Code:wght@400;500&display=swap">
+    <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='agent.css') }}?v=11">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=11">
+    <style>
+        .scheduler-layout {
+            display: grid;
+            grid-template-columns: 1.4fr 1fr;
+            gap: 24px;
+        }
+        @media (max-width: 1024px) {
+            .scheduler-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+        .form-grid-modern {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 14px;
+            margin-bottom: 14px;
+        }
+        .form-group-field {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .form-group-field label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+        .sched-item-card {
+            background: rgba(18, 26, 43, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 10px;
+            padding: 14px 16px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: left;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .sched-item-card:hover {
+            border-color: rgba(99, 102, 241, 0.4);
+            background: rgba(26, 38, 64, 0.7);
+        }
+        .sched-item-card.selected {
+            border-color: #6366f1;
+            background: rgba(99, 102, 241, 0.15);
+            box-shadow: 0 0 16px rgba(99, 102, 241, 0.2);
+        }
+        .dark-json-view {
+            background: rgba(8, 12, 22, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 8px;
+            padding: 14px;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.8rem;
+            color: #cbd5e1;
+            max-height: 280px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+<body>
+    {% include 'topbar.html' %}
+
+    <div class="page-container">
+        <!-- PAGE HERO -->
+        <div class="page-hero">
+            <div class="page-hero-title">
+                <h1>⏰ Scheduler & Zeitsteuerung</h1>
+                <div class="page-hero-subtitle">Asynchrone Cron-Intervalle, Hintergrund-Loops und Backpressure-kontrollierte Jobs</div>
+                <div class="hero-badges-row" style="margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap;">
+                    <span class="badge badge-success"><span class="pulse-circle"></span> Scheduler Core: AKTIV</span>
+                    <span class="badge badge-info">Backpressure Safe</span>
+                    <span class="badge badge-purple">Retry Logic: AUTO</span>
+                </div>
+            </div>
+            <div style="display: flex; gap: 10px; align-items: center;">
+                <button id="scheduler-refresh-btn" class="btn btn-secondary" type="button">🔄 Aktualisieren</button>
+            </div>
+        </div>
+
+        <div class="scheduler-layout">
+            <!-- MAIN COLUMN -->
+            <div>
+                <!-- LOOP CONTROL PANEL -->
+                <div class="glass-panel" style="margin-bottom: 20px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 10px;">
+                        <h3 style="margin: 0; color: #fff;">🔄 Scheduler Loop Status</h3>
+                        <div style="display: flex; gap: 8px;">
+                            <button id="scheduler-start-btn" class="btn btn-success" type="button" style="padding: 6px 14px; font-size: 0.82rem;">▶️ Loop starten</button>
+                            <button id="scheduler-stop-btn" class="btn btn-danger" type="button" style="padding: 6px 14px; font-size: 0.82rem;">⏹️ Loop stoppen</button>
+                        </div>
+                    </div>
+                    <div id="scheduler-loop-status" style="font-size: 0.82rem; color: #94a3b8; margin-bottom: 10px;">Lade...</div>
+                    <div id="scheduler-loop-badges" style="display: flex; gap: 8px; flex-wrap: wrap;"></div>
+                </div>
+
+                <!-- CREATE SCHEDULE PANEL -->
+                <div class="glass-panel" style="margin-bottom: 20px;">
+                    <h3 style="margin-top: 0; color: #fff;">➕ Neuen Schedule definieren</h3>
+                    <div class="form-grid-modern">
+                        <div class="form-group-field">
+                            <label>Name</label>
+                            <input id="scheduler-name" class="form-control" type="text" value="Filescan alle 15m">
+                        </div>
+                        <div class="form-group-field">
+                            <label>Job-Typ</label>
+                            <input id="scheduler-job-type" class="form-control" type="text" value="filescan_run">
+                        </div>
+                        <div class="form-group-field">
+                            <label>Modul</label>
+                            <input id="scheduler-module" class="form-control" type="text" value="filescanner">
+                        </div>
+                        <div class="form-group-field">
+                            <label>Intervall</label>
+                            <input id="scheduler-interval" class="form-control" type="text" value="interval:900">
+                        </div>
+                        <div class="form-group-field">
+                            <label>Priorität</label>
+                            <input id="scheduler-priority" class="form-control" type="number" value="60" min="0" max="100">
+                        </div>
+                        <div class="form-group-field">
+                            <label>Max Retries</label>
+                            <input id="scheduler-retries" class="form-control" type="number" value="0" min="0" max="20">
+                        </div>
+                    </div>
+                    <div class="form-group-field" style="margin-top: 10px;">
+                        <label>Payload JSON</label>
+                        <textarea id="scheduler-payload" class="form-control" rows="4" style="font-family: 'Fira Code', monospace; font-size: 0.85rem;">{
+  "root_path": "C:\\",
+  "limit": 500,
+  "with_hash": false
+}</textarea>
+                    </div>
+                    <div style="margin-top: 16px;">
+                        <button id="scheduler-create-btn" class="btn btn-primary" type="button">💾 Schedule speichern</button>
+                    </div>
+                </div>
+
+                <!-- SCHEDULES LIST -->
+                <div class="glass-panel">
+                    <h3 style="margin-top: 0; color: #fff;">⏱️ Registrierte Schedules</h3>
+                    <div id="scheduler-list" style="margin-top: 12px;"></div>
+                </div>
+            </div>
+
+            <!-- SIDEBAR COLUMN -->
+            <div>
+                <!-- DETAILS -->
+                <div class="glass-panel" style="margin-bottom: 20px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+                        <h3 style="margin: 0; color: #fff;">🔍 Schedule Details</h3>
+                        <div style="display: flex; gap: 6px;">
+                            <button id="scheduler-enable-btn" class="btn btn-success" type="button" style="padding: 4px 10px; font-size: 0.78rem;">Aktivieren</button>
+                            <button id="scheduler-disable-btn" class="btn btn-secondary" type="button" style="padding: 4px 10px; font-size: 0.78rem;">Deaktivieren</button>
+                            <button id="scheduler-delete-btn" class="btn btn-danger" type="button" style="padding: 4px 10px; font-size: 0.78rem;">Löschen</button>
+                        </div>
+                    </div>
+                    <pre id="scheduler-detail" class="dark-json-view">Noch kein Schedule ausgewählt.</pre>
+                </div>
+
+                <!-- API OUTPUT -->
+                <div class="glass-panel">
+                    <h3 style="margin-top: 0; color: #fff;">📡 API Telemetrie</h3>
+                    <pre id="scheduler-output" class="dark-json-view"></pre>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script>
+(() => {
+  const state = { selectedId: null, items: [] };
+  const els = {
+    refresh: document.getElementById('scheduler-refresh-btn'),
+    start: document.getElementById('scheduler-start-btn'),
+    stop: document.getElementById('scheduler-stop-btn'),
+    loop: document.getElementById('scheduler-loop-status'),
+    badges: document.getElementById('scheduler-loop-badges'),
+    name: document.getElementById('scheduler-name'),
+    jobType: document.getElementById('scheduler-job-type'),
+    module: document.getElementById('scheduler-module'),
+    interval: document.getElementById('scheduler-interval'),
+    priority: document.getElementById('scheduler-priority'),
+    retries: document.getElementById('scheduler-retries'),
+    payload: document.getElementById('scheduler-payload'),
+    create: document.getElementById('scheduler-create-btn'),
+    list: document.getElementById('scheduler-list'),
+    detail: document.getElementById('scheduler-detail'),
+    output: document.getElementById('scheduler-output'),
+    enable: document.getElementById('scheduler-enable-btn'),
+    disable: document.getElementById('scheduler-disable-btn'),
+    deleteBtn: document.getElementById('scheduler-delete-btn'),
+  };
+  async function api(url, options = {}) {
+    const response = await fetch(url, { headers: { 'Content-Type': 'application/json', ...(options.headers || {}) }, ...options });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+    return data;
+  }
+  function pretty(v) { try { return JSON.stringify(v, null, 2); } catch { return String(v); } }
+  function setOutput(v) { els.output.textContent = pretty(v); }
+  function renderLoop(v) {
+    const loop = (v && v.loop) || v || {};
+    const backpressure = loop.backpressure || {};
+    els.loop.textContent = `running=${!!loop.running} | current=${loop.current_schedule_id || '-'} | emitted_jobs=${loop.emitted_jobs || 0} | detail=${loop.current_detail || '-'}`;
+    els.badges.innerHTML = [
+      `<span class="badge ${loop.running ? 'badge-success' : 'badge-warning'}">Loop: ${loop.running ? 'LÄUFT' : 'GESTOPPT'}</span>`,
+      `<span class="badge ${backpressure.blocked ? 'badge-warning' : 'badge-success'}">Backpressure: ${backpressure.blocked ? 'AN' : 'AUS'}</span>`,
+      `<span class="badge badge-info">queued: ${backpressure.queued_jobs ?? 0}</span>`,
+      `<span class="badge badge-purple">running_sched: ${backpressure.running_schedule_jobs ?? 0}</span>`,
+    ].join('');
+  }
+  function renderDetail(item) {
+    if (!item) {
+      els.detail.textContent = 'Noch kein Schedule ausgewählt.';
+      return;
+    }
+    els.detail.textContent = [
+      `schedule_id: ${item.schedule_id}`,
+      `name: ${item.name}`,
+      `job_type: ${item.job_type}`,
+      `module: ${item.module}`,
+      `interval: ${item.cron_or_interval}`,
+      `enabled: ${item.enabled}`,
+      `priority: ${item.priority}`,
+      `next_run_at: ${item.next_run_at || '-'}`,
+      `last_run_at: ${item.last_run_at || '-'}`,
+      `last_job_id: ${item.last_job_id || '-'}`,
+      '',
+      `payload: ${pretty(item.payload || {})}`,
+    ].join('\n');
+  }
+  function renderList(items) {
+    state.items = Array.isArray(items) ? items : [];
+    if (!state.items.length) {
+      els.list.innerHTML = '<div style="color: var(--text-muted); padding: 12px;">Keine Schedules vorhanden.</div>';
+      renderDetail(null);
+      return;
+    }
+    els.list.innerHTML = state.items.map((item) => `
+      <div class="sched-item-card ${state.selectedId === item.schedule_id ? 'selected' : ''}" data-id="${item.schedule_id}">
+        <div>
+          <strong style="color: #60a5fa; font-size: 0.95rem;">${escapeHtml(item.name)}</strong>
+          <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 4px;">
+            Typ: <span style="color:#cbd5e1;">${escapeHtml(item.job_type)}</span> | 
+            Intervall: <span style="color:#cbd5e1;">${escapeHtml(item.cron_or_interval)}</span> | 
+            Modul: <span style="color:#cbd5e1;">${escapeHtml(item.module)}</span>
+          </div>
+        </div>
+        <div>
+          <span class="badge ${item.enabled ? 'badge-success' : 'badge-warning'}">${item.enabled ? 'Aktiv' : 'Inaktiv'}</span>
+        </div>
+      </div>
+    `).join('');
+    [...els.list.querySelectorAll('[data-id]')].forEach((btn) => btn.addEventListener('click', () => {
+      state.selectedId = btn.getAttribute('data-id');
+      const item = state.items.find((x) => x.schedule_id === state.selectedId) || null;
+      renderList(state.items);
+      renderDetail(item);
+    }));
+    const selected = state.items.find((x) => x.schedule_id === state.selectedId) || state.items[0] || null;
+    if (selected) {
+      state.selectedId = selected.schedule_id;
+      renderDetail(selected);
+    }
+  }
+
+  function escapeHtml(str) {
+    if (!str) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  async function loadAll() {
+    const [loop, list] = await Promise.all([api('/api/scheduler/loop'), api('/api/scheduler/schedules?limit=100')]);
+    renderLoop(loop);
+    renderList(list.items || []);
+    setOutput({ loop, list });
+  }
+  async function createSchedule() {
+    let payload = {};
+    try { payload = JSON.parse(els.payload.value || '{}'); } catch (error) { setOutput({ ok: false, error: error.message }); return; }
+    const data = await api('/api/scheduler/schedules', {
+      method: 'POST',
+      body: JSON.stringify({
+        name: els.name.value,
+        job_type: els.jobType.value,
+        module: els.module.value,
+        cron_or_interval: els.interval.value,
+        priority: Number(els.priority.value || 50),
+        max_retries: Number(els.retries.value || 0),
+        payload,
+        enabled: true,
+      }),
+    });
+    state.selectedId = data.schedule?.schedule_id || null;
+    setOutput(data);
+    await loadAll();
+  }
+  async function setEnabled(enabled) {
+    if (!state.selectedId) return;
+    const data = await api(`/api/scheduler/schedules/${state.selectedId}/enabled`, { method: 'POST', body: JSON.stringify({ enabled }) });
+    setOutput(data);
+    await loadAll();
+  }
+  async function deleteSelected() {
+    if (!state.selectedId) return;
+    const response = await fetch(`/api/scheduler/schedules/${state.selectedId}`, { method: 'DELETE' });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+    state.selectedId = null;
+    setOutput(data);
+    await loadAll();
+  }
+  els.refresh.addEventListener('click', () => loadAll().catch((e) => setOutput({ ok: false, error: e.message })));
+  els.start.addEventListener('click', () => api('/api/scheduler/loop/start', { method: 'POST', body: JSON.stringify({ actor: 'scheduler-ui' }) }).then((d) => { setOutput(d); return loadAll(); }).catch((e) => setOutput({ ok: false, error: e.message })));
+  els.stop.addEventListener('click', () => api('/api/scheduler/loop/stop', { method: 'POST', body: JSON.stringify({ actor: 'scheduler-ui' }) }).then((d) => { setOutput(d); return loadAll(); }).catch((e) => setOutput({ ok: false, error: e.message })));
+  els.create.addEventListener('click', () => createSchedule().catch((e) => setOutput({ ok: false, error: e.message })));
+  els.enable.addEventListener('click', () => setEnabled(true).catch((e) => setOutput({ ok: false, error: e.message })));
+  els.disable.addEventListener('click', () => setEnabled(false).catch((e) => setOutput({ ok: false, error: e.message })));
+  els.deleteBtn.addEventListener('click', () => deleteSelected().catch((e) => setOutput({ ok: false, error: e.message })));
+  loadAll().catch((e) => setOutput({ ok: false, error: e.message }));
+})();
+</script>
+</body>
+</html>

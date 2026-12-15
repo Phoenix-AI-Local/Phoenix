@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phoenix AI – Core HUD</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}?v=29">
+    <style>
+        html, body {
+            width: 100%; height: 100vh; overflow: hidden; margin: 0; padding: 0;
+            background: radial-gradient(circle at 48% 50%, #0a1829 0%, #040914 68%, #02050b 100%);
+            color: #e2e8f0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+        }
+        .hud-shell {
+            display: grid;
+            grid-template-rows: 54px minmax(0, 1fr);
+            height: 100vh; width: 100vw;
+            position: relative;
+        }
+        /* TOP BAR */
+        .hud-topbar {
+            display: flex; align-items: center; justify-content: space-between; gap: 12px;
+            padding: 0 16px;
+            background: rgba(6, 13, 25, 0.78);
+            border-bottom: 1px solid rgba(56, 189, 248, 0.16);
+            backdrop-filter: blur(14px);
+            z-index: 10;
+        }
+        .hud-brand { display: flex; align-items: center; gap: 10px; }
+        .hud-logo { font-weight: 800; letter-spacing: 0.12em; font-size: 0.92rem; color: #f8fafc; }
+        .hud-badge {
+            font-size: 0.68rem; font-weight: 700; letter-spacing: 0.06em;
+            padding: 3px 8px; border-radius: 999px;
+            background: rgba(16, 185, 129, 0.14); color: #34d399;
+            border: 1px solid rgba(16, 185, 129, 0.35);
+        }
+        .hud-model-bar { display: flex; align-items: center; gap: 6px; }
+        .hud-select {
+            background: rgba(15, 23, 42, 0.9); color: #e2e8f0;
+            border: 1px solid rgba(56, 189, 248, 0.28); border-radius: 8px;
+            padding: 5px 10px; font-size: 0.78rem; outline: none; cursor: pointer;
+            max-width: 240px;
+        }
+        .hud-btn {
+            background: rgba(56, 189, 248, 0.15); color: #38bdf8;
+            border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 8px;
+            padding: 5px 10px; font-size: 0.76rem; font-weight: 600; cursor: pointer;
+            transition: all 0.18s;
+        }
+        .hud-btn:hover { background: rgba(56, 189, 248, 0.28); color: #fff; }
+        .hud-btn.danger { background: rgba(239, 68, 68, 0.14); color: #f87171; border-color: rgba(239, 68, 68, 0.32); }
+        .hud-btn.danger:hover { background: rgba(239, 68, 68, 0.28); color: #fff; }
+        .hud-nav { display: flex; align-items: center; gap: 6px; }
+        .hud-nav a {
+            text-decoration: none; color: #94a3b8; font-size: 0.78rem; font-weight: 600;
+            padding: 5px 11px; border-radius: 999px;
+            background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+            transition: all 0.18s;
+        }
+        .hud-nav a:hover { color: #fff; border-color: rgba(56, 189, 248, 0.4); }
+        .hud-nav a.active { color: #fb923c; background: rgba(251, 146, 60, 0.14); border-color: rgba(251, 146, 60, 0.45); }
+
+        /* MAIN 3-COLUMN HUD */
+        .hud-main {
+            display: grid;
+            grid-template-columns: 270px minmax(0, 1fr) 440px;
+            gap: 14px; padding: 14px;
+            min-height: 0; overflow: hidden;
+        }
+        .hud-left {
+            display: flex; flex-direction: column; gap: 10px;
+            overflow-y: auto; padding-right: 2px; z-index: 5;
+        }
+        .glass-card {
+            background: rgba(8, 17, 31, 0.72);
+            border: 1px solid rgba(56, 189, 248, 0.18);
+            border-radius: 14px; padding: 12px 14px;
+            backdrop-filter: blur(14px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+        }
+        .glass-title {
+            font-size: 0.68rem; font-weight: 700; letter-spacing: 0.1em;
+            text-transform: uppercase; color: #64748b; margin-bottom: 8px;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .hud-clock { font-size: 1.9rem; font-weight: 700; color: #f8fafc; line-height: 1.1; }
+        .hud-date { font-size: 0.78rem; color: #94a3b8; margin-top: 3px; }
+        .hud-metric-row { margin-top: 8px; font-size: 0.78rem; }
+        .hud-metric-head { display: flex; justify-content: space-between; color: #cbd5e1; margin-bottom: 4px; }
+        .hud-bar-bg { width: 100%; height: 5px; border-radius: 999px; background: rgba(148, 163, 184, 0.14); overflow: hidden; }
+        .hud-bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #0ea5e9, #38bdf8); transition: width 0.35s ease-out; }
+
+        /* CENTER ORB STAGE */
+        .hud-center {
+            position: relative; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; min-height: 0; overflow: hidden;
+        }
+        #core-canvas { width: 100%; height: 100%; display: block; cursor: pointer; }
+        .core-caption {
+            position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%);
+            padding: 6px 16px; border-radius: 999px;
+            background: rgba(8, 17, 31, 0.76); border: 1px solid rgba(56, 189, 248, 0.25);
+            backdrop-filter: blur(10px); font-size: 0.8rem; font-weight: 600;
+            color: #e2e8f0; white-space: nowrap; pointer-events: none;
+        }
+
+        /* RIGHT CHAT PANEL */
+        .hud-chat-panel {
+            display: flex; flex-direction: column; min-height: 0; overflow: hidden;
+            background: rgba(8, 17, 31, 0.76);
+            border: 1px solid rgba(56, 189, 248, 0.2);
+            border-radius: 16px; backdrop-filter: blur(16px);
+            z-index: 5;
+        }
+        .hud-chat-head {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 10px 14px; border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+            font-size: 0.78rem; color: #94a3b8;
+        }
+        .hud-chat-panel #chat-container {
+            flex: 1; min-height: 0; overflow-y: auto; padding: 12px 14px;
+            display: flex; flex-direction: column; gap: 10px;
+        }
+        .hud-chat-panel .chat-bubble { max-width: 100%; font-size: 0.88rem; }
+        .hud-chat-panel .chat-input-form {
+            margin: 0; padding: 10px 12px; border-top: 1px solid rgba(148, 163, 184, 0.14);
+            background: rgba(4, 10, 20, 0.7); border-radius: 0 0 16px 16px;
+        }
+        .hud-chat-panel .input-pill {
+            display: flex; align-items: center; gap: 6px;
+            background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(56, 189, 248, 0.28);
+            border-radius: 12px; padding: 6px 8px;
+        }
+        .hud-chat-panel #prompt {
+            flex: 1; background: transparent; border: none; color: #f8fafc;
+            resize: none; outline: none; font-size: 0.88rem; max-height: 110px;
+        }
+        @media (max-width: 1100px) {
+            .hud-main { grid-template-columns: 230px minmax(0, 1fr) 360px; }
+        }
+        @media (max-width: 860px) {
+            .hud-main { grid-template-columns: 1fr; }
+            .hud-left, .hud-center { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <div class="hud-shell">
+        <header class="hud-topbar">
+            <div class="hud-brand">
+                <span class="hud-logo">🔥 PHOENIX CORE</span>
+                <span class="hud-badge">100% LOKAL</span>
+                <div class="hud-model-bar">
+                    <select id="model-switch-select" class="hud-select" title="Modell auswählen">
+                        <option value="">Modelle…</option>
+                    </select>
+                    <button type="button" id="btn-switch-model" onclick="switchDashboardModel()" class="hud-btn">🔄 Laden</button>
+                    <button type="button" id="btn-unload-model" onclick="unloadDashboardModel()" class="hud-btn danger" title="VRAM entladen">⏹️</button>
+                    <span id="model-switch-status" style="font-size: 0.74rem; color: #38bdf8; display: none;"></span>
+                </div>
+            </div>
+            <nav class="hud-nav">
+                <a href="/">📊 Classic</a>
+                <a href="/hud" class="active">🔥 Core HUD</a>
+                <a href="/brain">🧠 Gehirn</a>
+                <a href="/governance">🛡️ Governance</a>
+                <a href="/llm_studio">⚙️ Studio</a>
+            </nav>
+        </header>
+
+        <div class="hud-main">
+            <!-- LEFT GLASS WIDGETS -->
+            <aside class="hud-left">
+                <div class="glass-card">
+                    <div class="glass-title"><span>ZEIT</span><span id="inference-status" style="color:#34d399;">🟢 Bereit</span></div>
+                    <div class="hud-clock" id="hud-clock">--:--</div>
+                    <div class="hud-date" id="hud-date">Lädt…</div>
+                </div>
+
+                <div class="glass-card">
+                    <div class="glass-title"><span>SYSTEM</span><span id="hud-model-short" style="color:#38bdf8;">–</span></div>
+                    <div class="hud-metric-row">
+                        <div class="hud-metric-head"><span>CPU</span><strong id="cpu-val">0%</strong></div>
+                        <div class="hud-bar-bg"><div id="cpu-bar" class="hud-bar-fill" style="width:0%"></div></div>
+                    </div>
+                    <div class="hud-metric-row">
+                        <div class="hud-metric-head"><span>RAM</span><strong id="ram-val">0%</strong></div>
+                        <div class="hud-bar-bg"><div id="ram-bar" class="hud-bar-fill" style="width:0%"></div></div>
+                    </div>
+                    <div class="hud-metric-row">
+                        <div class="hud-metric-head"><span>GPU (RX 5500 XT)</span><strong id="gpu-val">0%</strong></div>
+                        <div class="hud-bar-bg"><div id="gpu-bar" class="hud-bar-fill" style="width:0%"></div></div>
+                    </div>
+                    <div style="margin-top:8px; display:flex; justify-content:space-between; font-size:0.72rem; color:#94a3b8;">
+                        <span>NVMe R: <strong id="disk-read-val" style="color:#60a5fa;">0</strong></span>
+                        <span>W: <strong id="disk-write-val" style="color:#c084fc;">0</strong></span>
+                    </div>
+                </div>
+
+                <div class="glass-card">
+                    <div class="glass-title"><span>LIVE-INFERENCE</span><span id="live-phase-badge" style="color:#34d399;">🟢 Bereit</span></div>
+                    <div class="hud-metric-row">
+                        <div class="hud-metric-head"><span>Kontext</span><strong id="ctx-usage-val">0 / 16.384 (0%)</strong></div>
+                        <div class="hud-bar-bg"><div id="ctx-usage-bar" class="hud-bar-fill" style="width:0%"></div></div>
+                    </div>
+                    <div class="hud-metric-row" id="prompt-progress-row" style="display:none;">
+                        <div class="hud-metric-head"><span>⏳ Prompt</span><strong id="prompt-progress-val" style="color:#38bdf8;">0%</strong></div>
+                        <div class="hud-bar-bg"><div id="prompt-progress-bar" class="hud-bar-fill" style="width:0%; background:linear-gradient(90deg,#3b82f6,#8b5cf6); transition:width 0.25s linear;"></div></div>
+                    </div>
+                    <div style="margin-top:8px; display:flex; justify-content:space-between; font-size:0.74rem; color:#94a3b8;">
+                        <span>Prompt: <strong id="live-prompt-tps" style="color:#60a5fa;">–</strong></span>
+                        <span>Gen: <strong id="live-gen-tps" style="color:#4ade80;">–</strong></span>
+                    </div>
+                    <div style="margin-top:5px; display:flex; justify-content:space-between; font-size:0.72rem; color:#94a3b8;">
+                        <span>MTP: <strong id="mtp-acceptance" style="color:#c084fc;">–</strong></span>
+                        <span><strong id="tps" style="display:none;">0</strong><strong id="duration" style="display:none;">0s</strong></span>
+                    </div>
+                </div>
+
+                <div class="glass-card" style="cursor:pointer;" onclick="location.href='/brain'" title="Gehirn-Graph öffnen">
+                    <div class="glass-title"><span>🧠 MEMORY BRAIN</span><span style="color:#38bdf8;">Graph →</span></div>
+                    <div id="hud-brain-summary" style="font-size:0.78rem; color:#cbd5e1; line-height:1.45;">Lade Wissens-Stats…</div>
+                </div>
+            </aside>
+
+            <!-- CENTER PHOENIX ENERGY CORE -->
+            <section class="hud-center">
+                <canvas id="core-canvas" title="Klicken für Spracheingabe"></canvas>
+                <div class="core-caption" id="core-caption">🔥 Phoenix Core · Bereit</div>
+            </section>
+
+            <!-- RIGHT GLASS CHAT -->
+            <section class="hud-chat-panel">
+                <div class="hud-chat-head">
+                    <span>Aktives Modell: <strong id="active-model-name" style="color:#f8fafc;">–</strong></span>
+                    <div style="display:flex; gap:6px;">
+                        <button type="button" onclick="startPhoenixOnboarding()" class="hud-btn" style="padding:3px 8px; font-size:0.72rem; background:rgba(168,85,247,0.16); color:#d8b4fe; border-color:rgba(168,85,247,0.35);">✨ Onboarding</button>
+                        <button type="button" onclick="try{localStorage.removeItem('phoenix_last_llm_status')}catch(e){}; location.href='/clear'" class="hud-btn" style="padding:3px 8px; font-size:0.72rem;">🧹 Leeren</button>
+                    </div>
+                </div>
+
+                <div id="chat-container">
+                    {% if not chat_history %}
+                        <div class="chat-bubble assistant">
+                            <div class="role-tag"><span class="phoenix-avatar">🔥</span><span class="phoenix-name">Phoenix</span></div>
+                            <div class="message-content">Core HUD aktiv. Womit starten wir?</div>
+                        </div>
+                    {% endif %}
+                    {% for msg in chat_history %}
+                        {% if msg.role == 'user' %}
+                            <div class="chat-bubble user">
+                                <div class="role-tag">Du</div>
+                                <div class="message-content">{{ msg.content }}</div>
+                            </div>
+                        {% else %}
+                            <div class="chat-bubble assistant">
+                                <div class="role-tag">
+                                    <span class="phoenix-avatar">🔥</span><span class="phoenix-name">Phoenix</span>
+                                    <button type="button" class="btn-speak-msg" onclick="speakAssistantBubble(this)" title="Vorlesen">🔊</button>
+                                </div>
+                                <div class="message-content" data-raw-content="{{ msg.content | e }}">{{ msg.content }}</div>
+                            </div>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+
+                <form id="chat-form" class="chat-input-form">
+                    <div class="input-pill">
+                        <textarea id="prompt" name="prompt" rows="1" placeholder="Frag Phoenix… (Enter senden)" required></textarea>
+                        <button type="button" id="micBtn" class="btn-icon" title="Spracheingabe (Mikrofon)">🎙️</button>
+                        <select id="voiceSelect" title="Stimme wählen (spielt kurze Hörprobe)" style="background: rgba(15,23,42,0.9); color: #cbd5e1; border: 1px solid rgba(56,189,248,0.25); border-radius: 8px; padding: 3px 5px; font-size: 0.7rem; outline: none; cursor: pointer; max-width: 105px;">
+                            <option value="de-DE-SeraphinaMultilingualNeural">✨ Seraphina</option>
+                            <option value="de-DE-FlorianMultilingualNeural">✨ Florian</option>
+                            <option value="de-DE-TanjaNeural">Tanja</option>
+                            <option value="de-DE-ChristophNeural">Christoph</option>
+                            <option value="de-DE-KatjaNeural">Katja</option>
+                            <option value="de-DE-ConradNeural">Conrad</option>
+                        </select>
+                        <button type="button" id="autoSpeakBtn" class="btn-icon" title="Auto-Vorlesen">🔇</button>
+                        <button type="button" id="stop-btn" class="btn-icon" title="Stoppen" disabled>⏹</button>
+                        <button type="submit" id="send-btn" class="btn-send" title="Senden">↑</button>
+                    </div>
+                </form>
+            </section>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='marked.min.js') }}"></script>
+    <script src="{{ url_for('static', filename='dashboard.js') }}?v=34"></script>
+    <script>
+    (function () {
+        // 1. Live Clock
+        function tickClock() {
+            const now = new Date();
+            document.getElementById("hud-clock").textContent = now.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+            document.getElementById("hud-date").textContent = now.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" });
+        }
+        tickClock(); setInterval(tickClock, 5000);
+
+        // 2. Load Memory Brain Summary
+        fetch("/api/brain/graph").then(r => r.json()).then(d => {
+            if (!d || !d.ok) return;
+            const s = d.stats || {};
+            document.getElementById("hud-brain-summary").innerHTML =
+                `<strong>${s.facts || 0}</strong> Fakten · <strong>${s.decisions || 0}</strong> Decisions<br><strong>${s.knowledge || 0}</strong> Coding-Wissen · <strong>${s.agents || 0}</strong> Sub-Agenten`;
+        }).catch(() => {});
+
+        // 3. Interactive Phoenix Core Orb (reacts to phase + mouse + speaking)
+        let currentPhase = "idle";
+        let currentCaption = "🔥 Phoenix Core · Bereit";
+        const canvas = document.getElementById("core-canvas");
+        const ctx = canvas.getContext("2d");
+        let cw = 400, ch = 400, dpr = Math.min(window.devicePixelRatio || 1, 2);
+        let mx = 0, my = 0;
+
+        function resizeOrb() {
+            const rect = canvas.getBoundingClientRect();
+            cw = Math.max(200, rect.width); ch = Math.max(200, rect.height);
+            canvas.width = cw * dpr; canvas.height = ch * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        window.addEventListener("resize", resizeOrb);
+        resizeOrb();
+
+        canvas.addEventListener("mousemove", e => {
+            const r = canvas.getBoundingClientRect();
+            mx = ((e.clientX - r.left) / r.width - 0.5) * 24;
+            my = ((e.clientY - r.top) / r.height - 0.5) * 24;
+        });
+        canvas.addEventListener("click", () => {
+            const mic = document.getElementById("micBtn");
+            if (mic) mic.click();
+        });
+
+        const particles = Array.from({ length: 56 }, (_, i) => ({
+            angle: (i / 56) * Math.PI * 2,
+            radius: 78 + Math.random() * 92,
+            speed: (0.002 + Math.random() * 0.006) * (i % 2 ? 1 : -1),
+            size: 1.2 + Math.random() * 2.4,
+        }));
+
+        function drawCore(t) {
+            ctx.clearRect(0, 0, cw, ch);
+            const cx = cw / 2 + mx * 0.45;
+            const cy = ch / 2 + my * 0.45;
+            const baseR = Math.min(cw, ch) * 0.23;
+
+            const isSpeaking = Boolean(window._phoenixSpeaking);
+            const mode = isSpeaking ? "speaking" : currentPhase;
+
+            let c1 = "#38bdf8", c2 = "#0ea5e9", c3 = "#fb923c", spd = 1;
+            if (mode === "prompt") { c1 = "#38bdf8"; c2 = "#818cf8"; c3 = "#60a5fa"; spd = 2.4; }
+            else if (mode === "generating") { c1 = "#fb923c"; c2 = "#f97316"; c3 = "#facc15"; spd = 3.2; }
+            else if (mode === "speaking") { c1 = "#f472b6"; c2 = "#fb923c"; c3 = "#38bdf8"; spd = 2.8; }
+
+            const pulse = Math.sin(t * 0.0028 * spd) * (mode === "idle" ? 4 : 9);
+
+            // Outer Ambient Glow
+            const bg = ctx.createRadialGradient(cx, cy, baseR * 0.1, cx, cy, baseR * 2.2);
+            bg.addColorStop(0, c1 + "55");
+            bg.addColorStop(0.5, c2 + "1c");
+            bg.addColorStop(1, "rgba(0,0,0,0)");
+            ctx.fillStyle = bg;
+            ctx.beginPath();
+            ctx.arc(cx, cy, baseR * 2.2, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Rotating HUD Rings
+            const ringSpecs = [
+                { r: baseR * 1.52, w: 1.5, dash: [24, 14, 6, 14], rot: t * 0.00028 * spd, col: c1 + "66" },
+                { r: baseR * 1.32, w: 2.5, dash: [42, 18], rot: -t * 0.00045 * spd, col: c2 + "88" },
+                { r: baseR * 1.12, w: 1.4, dash: [8, 10], rot: t * 0.0007 * spd, col: c3 + "99" },
+            ];
+            for (const ring of ringSpecs) {
+                ctx.save();
+                ctx.translate(cx, cy);
+                ctx.rotate(ring.rot);
+                ctx.beginPath();
+                ctx.setLineDash(ring.dash);
+                ctx.arc(0, 0, ring.r + pulse * 0.35, 0, Math.PI * 2);
+                ctx.strokeStyle = ring.col;
+                ctx.lineWidth = ring.w;
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // Inner Plasma Sphere
+            const coreR = baseR * 0.84 + pulse * 0.6;
+            const sphere = ctx.createRadialGradient(cx - coreR * 0.2, cy - coreR * 0.2, 4, cx, cy, coreR);
+            sphere.addColorStop(0, "#ffffff");
+            sphere.addColorStop(0.28, c1);
+            sphere.addColorStop(0.75, c2 + "88");
+            sphere.addColorStop(1, c3 + "11");
+            ctx.fillStyle = sphere;
+            ctx.beginPath();
+            ctx.arc(cx, cy, coreR, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Energy Filaments inside sphere
+            ctx.save();
+            ctx.translate(cx, cy);
+            for (let k = 0; k < 6; k++) {
+                const a = (k / 6) * Math.PI * 2 + t * 0.0009 * spd;
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                const midX = Math.cos(a + Math.sin(t * 0.004 + k) * 0.35) * coreR * 0.52;
+                const midY = Math.sin(a + Math.cos(t * 0.004 + k) * 0.35) * coreR * 0.52;
+                const endX = Math.cos(a) * coreR * 0.92;
+                const endY = Math.sin(a) * coreR * 0.92;
+                ctx.quadraticCurveTo(midX, midY, endX, endY);
+                ctx.strokeStyle = "rgba(255,255,255,0.55)";
+                ctx.lineWidth = 1.4;
+                ctx.stroke();
+            }
+            ctx.restore();
+
+            // Orbiting Particles
+            for (const p of particles) {
+                p.angle += p.speed * spd;
+                const pr = (p.radius / 160) * baseR * 1.48;
+                const px = cx + Math.cos(p.angle) * pr;
+                const py = cy + Math.sin(p.angle) * pr;
+                ctx.fillStyle = c1 + "bb";
+                ctx.beginPath();
+                ctx.arc(px, py, p.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            document.getElementById("core-caption").textContent = isSpeaking ? "🔊 Phoenix spricht…" : currentCaption;
+            requestAnimationFrame(drawCore);
+        }
+        requestAnimationFrame(drawCore);
+
+        // 4. Shared Model Switcher & Live Telemetry Poller
+        let _lastModelListKey = "", _isSwitchingModel = false, _pollTimer = null;
+        const _ppState = { active: false, realPct: 0, displayPct: 0, ratePctPerSec: 1.8, lastRealAt: 0, tpsTxt: "" };
+
+        setInterval(() => {
+            if (!_ppState.active) return;
+            const ppVal = document.getElementById("prompt-progress-val");
+            const ppBar = document.getElementById("prompt-progress-bar");
+            if (!ppVal || !ppBar) return;
+            const ceiling = Math.min(99, _ppState.realPct + 14);
+            if (_ppState.displayPct < ceiling) {
+                _ppState.displayPct = Math.min(ceiling, _ppState.displayPct + _ppState.ratePctPerSec * 0.1);
+                ppBar.style.width = `${_ppState.displayPct.toFixed(1)}%`;
+                ppVal.textContent = `${Math.floor(_ppState.displayPct)}%${_ppState.tpsTxt}`;
+            }
+        }, 100);
+
+        function _formatFriendlyModelName(rawNameOrPath, sizeGb, directory) {
+            const raw = String(rawNameOrPath || ""), low = raw.toLowerCase();
+            const drive = String(directory || raw || "").slice(0, 2).toUpperCase();
+            const driveTag = drive && drive !== "C:" ? ` · ${drive}` : "";
+            if (low.includes("qwen4") && low.includes("35b")) return { label: `🧠 35B Pro · Qwen4${driveTag}`, rank: 1 };
+            if (low.includes("qwen3.5") && low.includes("9b")) return { label: `🚀 9B Allround · Qwen3.5${driveTag}`, rank: drive === "C:" ? 2 : 12 };
+            if (low.includes("qwen3.5") && low.includes("4b")) return { label: `⚡ 4B Fast · Qwen3.5${driveTag}`, rank: 3 };
+            const clean = raw.split(/[\\/]/).pop().replace(/\.gguf\s*\(Multi-Part Gesamt\)/i, "").replace(/\.gguf$/i, "");
+            return { label: `📦 ${clean}`, rank: 50 };
+        }
+
+        function _syncModelDropdown(models, loadedPath) {
+            const sel = document.getElementById("model-switch-select");
+            if (!sel || !Array.isArray(models) || !models.length) return;
+            const decorated = models.map(m => ({ ...m, ..._formatFriendlyModelName(m.name || m.raw_filename || m.path, m.size_gb, m.directory) }))
+                .sort((a, b) => a.rank - b.rank);
+            const key = decorated.map(m => m.path).join("|");
+            const normLoaded = (loadedPath || "").toLowerCase();
+            if (key !== _lastModelListKey) {
+                _lastModelListKey = key;
+                sel.innerHTML = "";
+                decorated.forEach(m => {
+                    const opt = document.createElement("option");
+                    opt.value = m.path; opt.textContent = m.label;
+                    if (normLoaded && m.path.toLowerCase() === normLoaded) opt.selected = true;
+                    sel.appendChild(opt);
+                });
+            } else if (!_isSwitchingModel && document.activeElement !== sel && !sel.dataset.userPicked && normLoaded) {
+                for (const opt of sel.options) if (opt.value.toLowerCase() === normLoaded) { sel.value = opt.value; break; }
+            }
+        }
+        document.getElementById("model-switch-select").addEventListener("change", e => { e.target.dataset.userPicked = "1"; });
+
+        window.startPhoenixOnboarding = async function () {
+            if (!confirm("Onboarding-Ritual (BOOTSTRAP.md) starten?\nDer Chat wird geleert und Phoenix führt ein kurzes Kennenlerngespräch für IDENTITY.md, SOUL.md & USER.md.")) return;
+            try {
+                localStorage.removeItem("phoenix_last_llm_status");
+                const r = await fetch("/api/persona/start_onboarding", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ clear_chat: true }) });
+                const d = await r.json();
+                if (d && d.ok) location.href = location.pathname + "?onboarding=1";
+            } catch (e) {}
+        };
+
+        window.switchDashboardModel = async function () {
+            const sel = document.getElementById("model-switch-select");
+            const btn = document.getElementById("btn-switch-model");
+            const st = document.getElementById("model-switch-status");
+            if (!sel || !sel.value || _isSwitchingModel) return;
+            _isSwitchingModel = true; sel.disabled = true; btn.disabled = true; btn.textContent = "⏳ Lädt…";
+            st.style.display = "inline"; st.style.color = "#38bdf8"; st.textContent = "⏳ Wechsle Modell…";
+            try {
+                const res = await fetch("/api/llm/native/load", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ model_path: sel.value }) });
+                const d = await res.json();
+                if (d && d.ok) { delete sel.dataset.userPicked; st.style.color = "#4ade80"; st.textContent = "✅ Aktiv"; setTimeout(() => { st.style.display = "none"; }, 3000); }
+                else { st.style.color = "#f87171"; st.textContent = "⚠️ Fehler"; }
+            } catch (e) { st.style.color = "#f87171"; st.textContent = "⚠️ Fehler"; }
+            finally { _isSwitchingModel = false; sel.disabled = false; btn.disabled = false; btn.textContent = "🔄 Laden"; refreshStatus(); }
+        };
+
+        window.unloadDashboardModel = async function () {
+            if (_isSwitchingModel) return;
+            _isSwitchingModel = true;
+            try { await fetch("/api/llm/native/unload", { method: "POST" }); } catch (e) {}
+            finally { _isSwitchingModel = false; refreshStatus(); }
+        };
+
+        function _applyStatus(data) {
+            let nextPoll = 3000;
+            const lp = data?.native?.loaded_model_path || "";
+            const nameEl = document.getElementById("active-model-name");
+            const shortEl = document.getElementById("hud-model-short");
+            if (lp) {
+                const fl = _formatFriendlyModelName(lp, null, lp).label;
+                if (nameEl) nameEl.textContent = fl;
+                if (shortEl) shortEl.textContent = fl.split("·")[0].trim();
+            } else {
+                if (nameEl) nameEl.textContent = "Stand-by (Auto-Load)";
+                if (shortEl) shortEl.textContent = "Stand-by";
+            }
+            _syncModelDropdown(data?.native?.available_models, lp);
+
+            const mtp = data?.native?.mtp;
+            const mtpEl = document.getElementById("mtp-acceptance");
+            if (mtp && mtpEl) {
+                if (!mtp.enabled) mtpEl.textContent = "Aus";
+                else if (mtp.last_acceptance_pct != null) mtpEl.textContent = `${Number(mtp.last_acceptance_pct).toFixed(1)}%`;
+                else mtpEl.textContent = "Bereit";
+            }
+
+            const live = data?.native?.live;
+            if (live) {
+                currentPhase = live.phase || "idle";
+                if (currentPhase === "prompt" || currentPhase === "generating") nextPoll = 1000;
+                const used = Number(live.ctx_used || 0), max = Number(live.ctx_max || 16384), pct = Number(live.ctx_pct || 0);
+                document.getElementById("ctx-usage-val").textContent = `${used.toLocaleString("de-DE")} / ${max.toLocaleString("de-DE")} (${pct.toFixed(0)}%)`;
+                const cb = document.getElementById("ctx-usage-bar");
+                cb.style.width = `${Math.min(100, pct)}%`;
+                cb.style.background = pct >= 85 ? "linear-gradient(90deg,#f97316,#ef4444)" : (pct >= 65 ? "linear-gradient(90deg,#eab308,#f97316)" : "linear-gradient(90deg,#10b981,#38bdf8)");
+
+                const pb = document.getElementById("live-phase-badge");
+                if (currentPhase === "prompt") {
+                    pb.textContent = "⏳ Kontext"; pb.style.color = "#38bdf8";
+                    currentCaption = `⏳ Liest Kontext ein (${Math.floor(_ppState.displayPct || live.prompt_progress_pct || 0)}%)`;
+                } else if (currentPhase === "generating") {
+                    pb.textContent = "🔥 Generiert"; pb.style.color = "#fb923c";
+                    currentCaption = `🔥 Generiert${live.gen_tps ? " · " + live.gen_tps + " t/s" : "…"}`;
+                } else if (currentPhase === "offline") {
+                    pb.textContent = "Stand-by"; pb.style.color = "#64748b";
+                    currentCaption = "🔥 Phoenix Core · Stand-by";
+                } else {
+                    pb.textContent = "🟢 Bereit"; pb.style.color = "#34d399";
+                    currentCaption = "🔥 Phoenix Core · Bereit";
+                }
+
+                const ppRow = document.getElementById("prompt-progress-row");
+                if (currentPhase === "prompt") {
+                    const pp = Number(live.prompt_progress_pct || 0), now = performance.now();
+                    _ppState.tpsTxt = live.prompt_tps ? ` · ${live.prompt_tps} t/s` : "";
+                    if (!_ppState.active || pp < _ppState.realPct - 5) {
+                        _ppState.active = true; _ppState.realPct = pp; _ppState.displayPct = pp; _ppState.ratePctPerSec = 1.8; _ppState.lastRealAt = now;
+                    } else if (pp > _ppState.realPct) {
+                        const dt = Math.max(0.25, (now - _ppState.lastRealAt) / 1000);
+                        _ppState.ratePctPerSec = _ppState.ratePctPerSec * 0.55 + Math.max(0.3, Math.min(18, (pp - _ppState.realPct) / dt)) * 0.45;
+                        _ppState.realPct = pp; _ppState.displayPct = Math.max(_ppState.displayPct, pp); _ppState.lastRealAt = now;
+                    }
+                    ppRow.style.display = "block";
+                    document.getElementById("prompt-progress-val").textContent = `${Math.floor(_ppState.displayPct)}%${_ppState.tpsTxt}`;
+                    document.getElementById("prompt-progress-bar").style.width = `${Math.min(100, _ppState.displayPct).toFixed(1)}%`;
+                } else {
+                    _ppState.active = false; _ppState.realPct = 0; _ppState.displayPct = 0; ppRow.style.display = "none";
+                }
+                document.getElementById("live-prompt-tps").textContent = live.prompt_tps ? `${live.prompt_tps} t/s` : "–";
+                document.getElementById("live-gen-tps").textContent = live.gen_tps ? `${live.gen_tps} t/s` : "–";
+            }
+            return nextPoll;
+        }
+
+        try { const c = localStorage.getItem("phoenix_last_llm_status"); if (c) _applyStatus(JSON.parse(c)); } catch (e) {}
+        async function refreshStatus() {
+            let nextPoll = 3000;
+            try {
+                const r = await fetch("/api/llm/status");
+                if (r.ok) { const d = await r.json(); try { localStorage.setItem("phoenix_last_llm_status", JSON.stringify(d)); } catch (e) {} nextPoll = _applyStatus(d); }
+            } catch (e) {}
+            finally { if (_pollTimer) clearTimeout(_pollTimer); _pollTimer = setTimeout(refreshStatus, nextPoll); }
+        }
+        refreshStatus();
+    })();
+    </script>
+</body>
+</html>

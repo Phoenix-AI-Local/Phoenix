@@ -1,0 +1,110 @@
+{
+  "version": 1,
+  "languages": {
+    "python": [
+      { "title": "Stack Overflow - Python", "url": "https://stackoverflow.com/questions/tagged/python", "summary": "Real-world Python errors and solutions from community Q&A." },
+      { "title": "Reddit - r/learnpython", "url": "https://www.reddit.com/r/learnpython/", "summary": "Common beginner and intermediate Python issues with discussion." },
+      { "title": "Reddit - r/Python", "url": "https://www.reddit.com/r/Python/", "summary": "Community discussions around Python tooling and practices." },
+      { "title": "GitHub - Python Issues Search", "url": "https://github.com/search?q=python+error&type=issues", "summary": "Bug reports and troubleshooting patterns from open source repos." },
+      { "title": "Discourse - Python.org", "url": "https://discuss.python.org/", "summary": "Language and ecosystem discussions from Python community." }
+    ],
+    "javascript": [
+      { "title": "Stack Overflow - JavaScript", "url": "https://stackoverflow.com/questions/tagged/javascript", "summary": "JavaScript runtime and browser-related Q&A." },
+      { "title": "Stack Overflow - Node.js", "url": "https://stackoverflow.com/questions/tagged/node.js", "summary": "Node.js backend errors and debugging discussions." },
+      { "title": "Reddit - r/javascript", "url": "https://www.reddit.com/r/javascript/", "summary": "Community discussions on JS patterns and pitfalls." },
+      { "title": "Reddit - r/node", "url": "https://www.reddit.com/r/node/", "summary": "Node ecosystem troubleshooting and best practices." },
+      { "title": "GitHub - JavaScript Issues Search", "url": "https://github.com/search?q=javascript+error&type=issues", "summary": "Issue threads with practical fixes across projects." }
+    ],
+    "typescript": [
+      { "title": "Stack Overflow - TypeScript", "url": "https://stackoverflow.com/questions/tagged/typescript", "summary": "Type-level and tsconfig troubleshooting discussions." },
+      { "title": "Reddit - r/typescript", "url": "https://www.reddit.com/r/typescript/", "summary": "Community questions around TS typing and architecture." },
+      { "title": "GitHub - TypeScript Issues", "url": "https://github.com/microsoft/TypeScript/issues", "summary": "Compiler edge cases and official issue discussions." },
+      { "title": "GitHub - TypeScript Error Search", "url": "https://github.com/search?q=typescript+error&type=issues", "summary": "TypeScript error reports from ecosystem projects." },
+      { "title": "Stack Overflow - TSConfig", "url": "https://stackoverflow.com/questions/tagged/tsconfig", "summary": "Community fixes for TypeScript configuration issues." }
+    ],
+    "java": [
+      { "title": "Stack Overflow - Java", "url": "https://stackoverflow.com/questions/tagged/java", "summary": "Java runtime, build and framework issues." },
+      { "title": "Stack Overflow - Spring", "url": "https://stackoverflow.com/questions/tagged/spring", "summary": "Spring ecosystem troubleshooting discussions." },
+      { "title": "Reddit - r/java", "url": "https://www.reddit.com/r/java/", "summary": "Java ecosystem and tooling discussions." },
+      { "title": "GitHub - Java Issues Search", "url": "https://github.com/search?q=java+exception&type=issues", "summary": "Real issue threads with stack traces and fixes." },
+      { "title": "Coderanch Java Forums", "url": "https://coderanch.com/f/33/java", "summary": "Forum-based Java problem solving and legacy edge cases." }
+    ],
+    "go": [
+      { "title": "Stack Overflow - Go", "url": "https://stackoverflow.com/questions/tagged/go", "summary": "Go compiler/runtime questions and practical fixes." },
+      { "title": "Reddit - r/golang", "url": "https://www.reddit.com/r/golang/", "summary": "Go architecture and debugging discussions." },
+      { "title": "GitHub - Go Issues Search", "url": "https://github.com/search?q=golang+panic&type=issues", "summary": "Panic and module ecosystem issue threads." },
+      { "title": "Go Forum", "url": "https://forum.golangbridge.org/", "summary": "Community Q&A around Go language and tooling." },
+      { "title": "Stack Overflow - Go Modules", "url": "https://stackoverflow.com/questions/tagged/go-modules", "summary": "Dependency and module resolution discussions." }
+    ],
+    "rust": [
+      { "title": "Stack Overflow - Rust", "url": "https://stackoverflow.com/questions/tagged/rust", "summary": "Borrow checker and trait-system troubleshooting." },
+      { "title": "Reddit - r/rust", "url": "https://www.reddit.com/r/rust/", "summary": "Rust discussions around patterns and errors." },
+      { "title": "Rust Users Forum", "url": "https://users.rust-lang.org/", "summary": "Community forum for Rust debugging and design questions." },
+      { "title": "GitHub - Rust Issues Search", "url": "https://github.com/search?q=rust+error&type=issues", "summary": "Issue discussions from Rust crates and tools." },
+      { "title": "Stack Overflow - Tokio", "url": "https://stackoverflow.com/questions/tagged/tokio", "summary": "Async runtime related troubleshooting in Rust." }
+    ],
+    "cpp": [
+      { "title": "Stack Overflow - C++", "url": "https://stackoverflow.com/questions/tagged/c%2b%2b", "summary": "C++ language/compiler troubleshooting Q&A." },
+      { "title": "Reddit - r/cpp", "url": "https://www.reddit.com/r/cpp/", "summary": "C++ patterns, build issues and edge-case discussions." },
+      { "title": "GitHub - C++ Issues Search", "url": "https://github.com/search?q=c%2B%2B+compile+error&type=issues", "summary": "Compiler/build errors from real projects." },
+      { "title": "cplusplus.com Forum", "url": "https://cplusplus.com/forum/", "summary": "Classic forum with many practical C++ debugging threads." },
+      { "title": "Stack Overflow - CMake", "url": "https://stackoverflow.com/questions/tagged/cmake", "summary": "CMake and C++ build system troubleshooting." }
+    ],
+    "c": [
+      { "title": "Stack Overflow - C", "url": "https://stackoverflow.com/questions/tagged/c", "summary": "C language and low-level debugging Q&A." },
+      { "title": "Reddit - r/C_Programming", "url": "https://www.reddit.com/r/C_Programming/", "summary": "C programming questions and practical discussions." },
+      { "title": "GitHub - C Issues Search", "url": "https://github.com/search?q=c+segfault&type=issues", "summary": "Segfault and memory bug issue threads." },
+      { "title": "Stack Overflow - POSIX", "url": "https://stackoverflow.com/questions/tagged/posix", "summary": "POSIX APIs and portability troubleshooting." },
+      { "title": "LinuxQuestions C/C++", "url": "https://www.linuxquestions.org/questions/programming-9/", "summary": "Forum discussions on C/C++ and Linux systems." }
+    ],
+    "csharp": [
+      { "title": "Stack Overflow - C#", "url": "https://stackoverflow.com/questions/tagged/c%23", "summary": "C# runtime and language feature troubleshooting." },
+      { "title": "Stack Overflow - .NET", "url": "https://stackoverflow.com/questions/tagged/.net", "summary": ".NET framework and SDK debugging discussions." },
+      { "title": "Reddit - r/dotnet", "url": "https://www.reddit.com/r/dotnet/", "summary": ".NET ecosystem discussions and issue solving." },
+      { "title": "GitHub - C# Issues Search", "url": "https://github.com/search?q=c%23+exception&type=issues", "summary": "Issue-driven examples for C# errors." },
+      { "title": "Microsoft Q&A - .NET", "url": "https://learn.microsoft.com/en-us/answers/tags/61/dotnet", "summary": "Community and Microsoft responses for .NET issues." }
+    ],
+    "php": [
+      { "title": "Stack Overflow - PHP", "url": "https://stackoverflow.com/questions/tagged/php", "summary": "PHP framework/runtime troubleshooting." },
+      { "title": "Reddit - r/PHP", "url": "https://www.reddit.com/r/PHP/", "summary": "PHP community discussions and practical problems." },
+      { "title": "GitHub - PHP Issues Search", "url": "https://github.com/search?q=php+error&type=issues", "summary": "Issue threads around PHP apps and libraries." },
+      { "title": "SitePoint PHP Forum", "url": "https://www.sitepoint.com/community/c/php/15", "summary": "Forum discussions on PHP implementation details." },
+      { "title": "Stack Overflow - Laravel", "url": "https://stackoverflow.com/questions/tagged/laravel", "summary": "Laravel-specific troubleshooting and solutions." }
+    ],
+    "ruby": [
+      { "title": "Stack Overflow - Ruby", "url": "https://stackoverflow.com/questions/tagged/ruby", "summary": "Ruby language and runtime issue discussions." },
+      { "title": "Stack Overflow - Ruby on Rails", "url": "https://stackoverflow.com/questions/tagged/ruby-on-rails", "summary": "Rails ecosystem troubleshooting threads." },
+      { "title": "Reddit - r/ruby", "url": "https://www.reddit.com/r/ruby/", "summary": "Ruby community Q&A and project experiences." },
+      { "title": "GitHub - Ruby Issues Search", "url": "https://github.com/search?q=ruby+error&type=issues", "summary": "Issue-based debugging examples for Ruby apps." },
+      { "title": "Ruby Forum", "url": "https://www.ruby-forum.com/", "summary": "Long-running forum with many Ruby edge-case threads." }
+    ],
+    "perl": [
+      { "title": "Stack Overflow - Perl", "url": "https://stackoverflow.com/questions/tagged/perl", "summary": "Perl scripting and module troubleshooting Q&A." },
+      { "title": "Reddit - r/perl", "url": "https://www.reddit.com/r/perl/", "summary": "Community Perl discussions and practical issues." },
+      { "title": "PerlMonks", "url": "https://www.perlmonks.org/", "summary": "Perl-specific community problem-solving platform." },
+      { "title": "GitHub - Perl Issues Search", "url": "https://github.com/search?q=perl+error&type=issues", "summary": "Issue threads for Perl modules and apps." },
+      { "title": "Stack Overflow - CPAN", "url": "https://stackoverflow.com/questions/tagged/cpan", "summary": "Package and dependency troubleshooting for Perl." }
+    ],
+    "lua": [
+      { "title": "Stack Overflow - Lua", "url": "https://stackoverflow.com/questions/tagged/lua", "summary": "Lua syntax/runtime issues and community fixes." },
+      { "title": "Reddit - r/lua", "url": "https://www.reddit.com/r/lua/", "summary": "Lua scripting discussions across ecosystems." },
+      { "title": "GitHub - Lua Issues Search", "url": "https://github.com/search?q=lua+error&type=issues", "summary": "Lua issue discussions from real projects." },
+      { "title": "Neovim Discussions", "url": "https://github.com/neovim/neovim/discussions", "summary": "Practical Lua config/plugin problem threads." },
+      { "title": "Stack Overflow - OpenResty", "url": "https://stackoverflow.com/questions/tagged/openresty", "summary": "Lua in OpenResty/Nginx troubleshooting." }
+    ],
+    "bash": [
+      { "title": "Stack Overflow - Bash", "url": "https://stackoverflow.com/questions/tagged/bash", "summary": "Shell scripting errors and command-line debugging." },
+      { "title": "Unix & Linux - Shell Scripting", "url": "https://unix.stackexchange.com/questions/tagged/shell-script", "summary": "Unix shell script edge cases and fixes." },
+      { "title": "Reddit - r/bash", "url": "https://www.reddit.com/r/bash/", "summary": "Bash usage questions and script troubleshooting." },
+      { "title": "GitHub - Bash Issues Search", "url": "https://github.com/search?q=bash+script+error&type=issues", "summary": "Issue threads with real script failures." },
+      { "title": "Stack Overflow - ShellCheck", "url": "https://stackoverflow.com/questions/tagged/shellcheck", "summary": "Best-practice and lint-driven Bash fixes." }
+    ],
+    "sql": [
+      { "title": "Stack Overflow - SQL", "url": "https://stackoverflow.com/questions/tagged/sql", "summary": "SQL query/debugging discussions from real workloads." },
+      { "title": "Stack Overflow - PostgreSQL", "url": "https://stackoverflow.com/questions/tagged/postgresql", "summary": "Postgres-specific query and schema troubleshooting." },
+      { "title": "Stack Overflow - MySQL", "url": "https://stackoverflow.com/questions/tagged/mysql", "summary": "MySQL query and performance issue threads." },
+      { "title": "Reddit - r/SQL", "url": "https://www.reddit.com/r/SQL/", "summary": "Community SQL troubleshooting and optimization ideas." },
+      { "title": "DBA StackExchange", "url": "https://dba.stackexchange.com/", "summary": "Database admin and query-performance Q&A." }
+    ]
+  }
+}

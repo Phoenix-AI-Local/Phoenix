@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="de">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phoenix Integrations - Phoenix AI</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Fira+Code:wght@400;500&display=swap">
+    <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='agent.css') }}?v=11">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=11">
+    <style>
+        .integrations-layout {
+            display: grid;
+            grid-template-columns: 1.3fr 1fr;
+            gap: 24px;
+        }
+        @media (max-width: 1024px) {
+            .integrations-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+        .integration-item-card {
+            background: rgba(18, 26, 43, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 10px;
+            padding: 14px 16px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            transition: all 0.2s ease;
+        }
+        .integration-item-card:hover {
+            border-color: rgba(99, 102, 241, 0.4);
+            background: rgba(26, 38, 64, 0.7);
+        }
+        .dark-json-view {
+            background: rgba(8, 12, 22, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 8px;
+            padding: 14px;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.8rem;
+            color: #cbd5e1;
+            max-height: 480px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+<body>
+    {% include 'topbar.html' %}
+
+    <div class="page-container">
+        <!-- PAGE HERO -->
+        <div class="page-hero">
+            <div class="page-hero-title">
+                <h1>🔗 Externe Integrationen & Webhooks</h1>
+                <div class="page-hero-subtitle">Verbindungen zu externen Diensten, CI/CD Webhooks und Provider-Health Checks</div>
+                <div class="hero-badges-row" style="margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap;">
+                    <span class="badge badge-success"><span class="pulse-circle"></span> Integration Core: AKTIV</span>
+                    <span class="badge badge-info">Webhook Gateway</span>
+                    <span class="badge badge-purple">Health Probes</span>
+                </div>
+            </div>
+            <div style="display: flex; gap: 10px; align-items: center;">
+                <button id="integration-refresh-btn" class="btn btn-secondary" type="button">🔄 Aktualisieren</button>
+            </div>
+        </div>
+
+        <div class="integrations-layout">
+            <!-- MAIN COLUMN -->
+            <div>
+                <!-- CREATE INTEGRATION PANEL -->
+                <div class="glass-panel" style="margin-bottom: 20px;">
+                    <h3 style="margin-top: 0; color: #fff;">➕ Neue Integration anlegen</h3>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-top: 14px;">
+                        <div>
+                            <label style="display: block; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 6px;">Name</label>
+                            <input id="integration-name" class="form-control" type="text" value="example-webhook" style="width: 100%;">
+                        </div>
+                        <div>
+                            <label style="display: block; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 6px;">Typ</label>
+                            <input id="integration-type" class="form-control" type="text" value="webhook" style="width: 100%;">
+                        </div>
+                        <div>
+                            <label style="display: block; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 6px;">Webhook URL</label>
+                            <input id="integration-url" class="form-control" type="text" value="http://127.0.0.1:9/test" style="width: 100%;">
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap;">
+                        <button id="integration-create-btn" class="btn btn-primary" type="button">💾 Anlegen</button>
+                        <button id="integration-test-btn" class="btn btn-secondary" type="button">⚡ Neueste testen</button>
+                        <button id="integration-enable-btn" class="btn btn-success" type="button">Aktivieren</button>
+                        <button id="integration-disable-btn" class="btn btn-secondary" type="button">Deaktivieren</button>
+                        <button id="integration-delete-btn" class="btn btn-danger" type="button">🗑️ Neueste löschen</button>
+                    </div>
+                </div>
+
+                <!-- INTEGRATIONS LIST -->
+                <div class="glass-panel">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+                        <h3 style="margin: 0; color: #fff;">🔗 Aktive Integrationen</h3>
+                        <div id="integration-summary" class="badge badge-info">Lade...</div>
+                    </div>
+                    <div id="integration-list" style="margin-top: 10px;"></div>
+                </div>
+            </div>
+
+            <!-- SIDEBAR COLUMN -->
+            <div>
+                <div class="glass-panel">
+                    <h3 style="margin-top: 0; color: #fff;">📡 API Telemetrie</h3>
+                    <pre id="integration-output" class="dark-json-view"></pre>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script>
+(() => {
+  const els = {
+    name: document.getElementById('integration-name'),
+    type: document.getElementById('integration-type'),
+    url: document.getElementById('integration-url'),
+    createBtn: document.getElementById('integration-create-btn'),
+    testBtn: document.getElementById('integration-test-btn'),
+    enableBtn: document.getElementById('integration-enable-btn'),
+    disableBtn: document.getElementById('integration-disable-btn'),
+    deleteBtn: document.getElementById('integration-delete-btn'),
+    refreshBtn: document.getElementById('integration-refresh-btn'),
+    list: document.getElementById('integration-list'),
+    summary: document.getElementById('integration-summary'),
+    output: document.getElementById('integration-output'),
+  };
+  function pretty(v){ try { return JSON.stringify(v, null, 2); } catch { return String(v); } }
+  async function api(url, options = {}) {
+    const response = await fetch(url, { headers: { 'Content-Type': 'application/json', ...(options.headers || {}) }, ...options });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+    return data;
+  }
+  function setOutput(v){ els.output.textContent = pretty(v); }
+  function renderList(data) {
+    const items = data.items || [];
+    const enabled = items.filter((item) => item.enabled).length;
+    els.summary.textContent = `Total: ${items.length} | Aktiv: ${enabled} | Inaktiv: ${items.length - enabled}`;
+    if (!items.length) {
+      els.list.innerHTML = '<div style="color: var(--text-muted); padding: 16px; text-align: center;">Keine Integrationen vorhanden.</div>';
+      return;
+    }
+    els.list.innerHTML = items.map((item) => {
+      const isEnabled = item.enabled;
+      const statusBadge = isEnabled
+        ? '<span class="badge badge-success" style="font-size:0.72rem;">Aktiv</span>'
+        : '<span class="badge badge-warning" style="font-size:0.72rem;">Inaktiv</span>';
+      return `
+        <div class="integration-item-card">
+          <div>
+            <div style="font-weight: 600; color: #fff; font-size: 0.95rem;">${escapeHtml(item.name)}</div>
+            <div style="margin-top: 4px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+              <span class="badge badge-info" style="font-size:0.72rem;">${escapeHtml(item.type)}</span>
+              ${statusBadge}
+              ${(((item.config || {}).url) ? `<span style="font-family:'Fira Code', monospace; font-size:0.75rem; color:#93c5fd;">${escapeHtml((item.config || {}).url)}</span>` : '')}
+            </div>
+          </div>
+          <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+            <button type="button" data-integration-test="${item.integration_id}" class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.78rem;">⚡ Test</button>
+            <button type="button" data-integration-enable="${item.integration_id}" class="btn btn-success" style="padding: 4px 10px; font-size: 0.78rem;">Aktivieren</button>
+            <button type="button" data-integration-disable="${item.integration_id}" class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.78rem;">Deaktivieren</button>
+            <button type="button" data-integration-delete="${item.integration_id}" class="btn btn-danger" style="padding: 4px 10px; font-size: 0.78rem;">Löschen</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function escapeHtml(str) {
+    if (!str) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  async function loadAll(){
+    const data = await api('/api/integrations?limit=100');
+    renderList(data);
+    setOutput(data);
+    return data;
+  }
+  async function createItem(){
+    const data = await api('/api/integrations', { method: 'POST', body: JSON.stringify({ name: els.name.value.trim(), type: els.type.value.trim(), enabled: true, config: { url: els.url.value.trim() } }) });
+    setOutput(data);
+    await loadAll();
+  }
+  async function testLatest(){
+    const list = await api('/api/integrations?limit=1');
+    const item = (list.items || [])[0];
+    if (!item) throw new Error('Keine Integration vorhanden');
+    const data = await api(`/api/integrations/${item.integration_id}/test`, { method: 'POST' });
+    setOutput(data);
+  }
+  async function latestItem(){
+    const list = await api('/api/integrations?limit=1');
+    const item = (list.items || [])[0];
+    if (!item) throw new Error('Keine Integration vorhanden');
+    return item;
+  }
+  async function setLatestEnabled(enabled){
+    const item = await latestItem();
+    const data = await api(`/api/integrations/${item.integration_id}/enabled`, { method: 'POST', body: JSON.stringify({ enabled }) });
+    setOutput(data);
+    await loadAll();
+  }
+  async function deleteLatest(){
+    const item = await latestItem();
+    const response = await fetch(`/api/integrations/${item.integration_id}`, { method: 'DELETE' });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+    setOutput(data);
+    await loadAll();
+  }
+  async function setEnabledById(integrationId, enabled){
+    const data = await api(`/api/integrations/${integrationId}/enabled`, { method: 'POST', body: JSON.stringify({ enabled }) });
+    setOutput(data);
+    await loadAll();
+  }
+  async function testById(integrationId){
+    const data = await api(`/api/integrations/${integrationId}/test`, { method: 'POST' });
+    setOutput(data);
+  }
+  async function deleteById(integrationId){
+    const response = await fetch(`/api/integrations/${integrationId}`, { method: 'DELETE' });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+    setOutput(data);
+    await loadAll();
+  }
+  els.createBtn.addEventListener('click', () => createItem().catch((err) => setOutput({ ok:false, error: err.message })));
+  els.testBtn.addEventListener('click', () => testLatest().catch((err) => setOutput({ ok:false, error: err.message })));
+  els.enableBtn.addEventListener('click', () => setLatestEnabled(true).catch((err) => setOutput({ ok:false, error: err.message })));
+  els.disableBtn.addEventListener('click', () => setLatestEnabled(false).catch((err) => setOutput({ ok:false, error: err.message })));
+  els.deleteBtn.addEventListener('click', () => deleteLatest().catch((err) => setOutput({ ok:false, error: err.message })));
+  els.refreshBtn.addEventListener('click', () => loadAll().catch((err) => setOutput({ ok:false, error: err.message })));
+  els.list.addEventListener('click', (event) => {
+    const target = event.target;
+    if (!target || !target.getAttribute) return;
+    const testId = target.getAttribute('data-integration-test');
+    const enableId = target.getAttribute('data-integration-enable');
+    const disableId = target.getAttribute('data-integration-disable');
+    const deleteId = target.getAttribute('data-integration-delete');
+    if (testId) testById(testId).catch((err) => setOutput({ ok:false, error: err.message }));
+    if (enableId) setEnabledById(enableId, true).catch((err) => setOutput({ ok:false, error: err.message }));
+    if (disableId) setEnabledById(disableId, false).catch((err) => setOutput({ ok:false, error: err.message }));
+    if (deleteId) deleteById(deleteId).catch((err) => setOutput({ ok:false, error: err.message }));
+  });
+  loadAll().catch((err) => setOutput({ ok:false, error: err.message }));
+})();
+</script>
+</body>
+</html>

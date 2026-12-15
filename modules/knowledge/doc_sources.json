@@ -1,0 +1,1517 @@
+{
+  "version": 2,
+  "languages": {
+    "python": [
+      {
+        "title": "Python Documentation",
+        "url": "https://docs.python.org/3/",
+        "summary": "Official Python language documentation."
+      },
+      {
+        "title": "Python Tutorial",
+        "url": "https://docs.python.org/3/tutorial/",
+        "summary": "Official Python tutorial for language fundamentals."
+      },
+      {
+        "title": "Python Library Reference",
+        "url": "https://docs.python.org/3/library/",
+        "summary": "Reference for Python standard library modules."
+      },
+      {
+        "title": "Python Packaging User Guide",
+        "url": "https://packaging.python.org/",
+        "summary": "Best practices for packaging and distributing Python projects."
+      },
+      {
+        "title": "Flask Documentation",
+        "url": "https://flask.palletsprojects.com/",
+        "summary": "Official Flask framework documentation."
+      },
+      {
+        "title": "SQLAlchemy Documentation",
+        "url": "https://docs.sqlalchemy.org/",
+        "summary": "Official SQLAlchemy ORM and SQL toolkit docs."
+      },
+      {
+        "title": "Pytest Documentation",
+        "url": "https://docs.pytest.org/",
+        "summary": "Official documentation for Python testing with pytest."
+      },
+      {
+        "title": "Pydantic Documentation",
+        "url": "https://docs.pydantic.dev/",
+        "summary": "Data validation and settings management for Python."
+      }
+    ],
+    "typescript": [
+      {
+        "title": "TypeScript Handbook",
+        "url": "https://www.typescriptlang.org/docs/handbook/intro.html",
+        "summary": "Official TypeScript handbook and language basics."
+      },
+      {
+        "title": "TypeScript TSConfig Reference",
+        "url": "https://www.typescriptlang.org/tsconfig",
+        "summary": "Compiler options and TypeScript configuration reference."
+      },
+      {
+        "title": "TypeScript Utility Types",
+        "url": "https://www.typescriptlang.org/docs/handbook/utility-types.html",
+        "summary": "Built-in utility types and common type patterns."
+      },
+      {
+        "title": "TypeScript Generics",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/generics.html",
+        "summary": "Official guide to generic types in TypeScript."
+      },
+      {
+        "title": "TypeScript Narrowing",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/narrowing.html",
+        "summary": "Type narrowing, guards and control-flow analysis."
+      },
+      {
+        "title": "TypeScript Modules",
+        "url": "https://www.typescriptlang.org/docs/handbook/2/modules.html",
+        "summary": "Using modules and module resolution in TypeScript."
+      },
+      {
+        "title": "Node.js Documentation",
+        "url": "https://nodejs.org/en/docs",
+        "summary": "Node.js APIs commonly used with TypeScript backends."
+      },
+      {
+        "title": "MDN JavaScript Guide",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide",
+        "summary": "JavaScript fundamentals relevant for TypeScript development."
+      }
+    ],
+    "javascript": [
+      {
+        "title": "MDN JavaScript Guide",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide",
+        "summary": "Core JavaScript language guide from MDN."
+      },
+      {
+        "title": "MDN JavaScript Reference",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference",
+        "summary": "Detailed JavaScript reference for syntax and built-ins."
+      },
+      {
+        "title": "Node.js Documentation",
+        "url": "https://nodejs.org/en/docs",
+        "summary": "Official Node.js API documentation."
+      },
+      {
+        "title": "Node.js FS API",
+        "url": "https://nodejs.org/api/fs.html",
+        "summary": "File system APIs in Node.js."
+      },
+      {
+        "title": "Node.js Streams API",
+        "url": "https://nodejs.org/api/stream.html",
+        "summary": "Streams and backpressure handling in Node.js."
+      },
+      {
+        "title": "MDN Fetch API",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API",
+        "summary": "Using Fetch API for HTTP requests."
+      },
+      {
+        "title": "MDN Promises",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Using_promises",
+        "summary": "Asynchronous JavaScript with promises."
+      },
+      {
+        "title": "MDN async/await",
+        "url": "https://developer.mozilla.org/en-US/docs/Learn/JavaScript/Asynchronous/Promises",
+        "summary": "Asynchronous control flow with async and await."
+      }
+    ],
+    "html_css": [
+      {
+        "title": "MDN HTML Docs",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/HTML",
+        "summary": "Official HTML reference and guides."
+      },
+      {
+        "title": "MDN CSS Docs",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/CSS",
+        "summary": "Official CSS reference and guides."
+      },
+      {
+        "title": "MDN Flexbox",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_flexible_box_layout",
+        "summary": "CSS Flexbox layout reference."
+      },
+      {
+        "title": "MDN CSS Grid",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_grid_layout",
+        "summary": "CSS Grid layout reference."
+      },
+      {
+        "title": "W3C HTML Standard",
+        "url": "https://html.spec.whatwg.org/",
+        "summary": "Living standard for HTML."
+      },
+      {
+        "title": "W3C CSS Snapshot",
+        "url": "https://www.w3.org/TR/CSS/",
+        "summary": "Current CSS standard snapshot."
+      },
+      {
+        "title": "WCAG Overview",
+        "url": "https://www.w3.org/WAI/standards-guidelines/wcag/",
+        "summary": "Web Content Accessibility Guidelines."
+      },
+      {
+        "title": "web.dev Learn CSS",
+        "url": "https://web.dev/learn/css/",
+        "summary": "Practical CSS learning resources."
+      }
+    ],
+    "csharp": [
+      {
+        "title": "C# Documentation",
+        "url": "https://learn.microsoft.com/en-us/dotnet/csharp/",
+        "summary": "Official C# language documentation."
+      },
+      {
+        "title": ".NET Documentation",
+        "url": "https://learn.microsoft.com/en-us/dotnet/",
+        "summary": "Official .NET platform documentation."
+      },
+      {
+        "title": "ASP.NET Core Documentation",
+        "url": "https://learn.microsoft.com/en-us/aspnet/core/",
+        "summary": "Official ASP.NET Core web framework docs."
+      },
+      {
+        "title": "Entity Framework Core Documentation",
+        "url": "https://learn.microsoft.com/en-us/ef/core/",
+        "summary": "Official Entity Framework Core docs."
+      },
+      {
+        "title": "C# async and await",
+        "url": "https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/concepts/async/",
+        "summary": "Asynchronous programming in C#."
+      },
+      {
+        "title": "LINQ Documentation",
+        "url": "https://learn.microsoft.com/en-us/dotnet/csharp/linq/",
+        "summary": "Language Integrated Query in C#."
+      },
+      {
+        "title": "NuGet Documentation",
+        "url": "https://learn.microsoft.com/en-us/nuget/",
+        "summary": "Package management with NuGet."
+      },
+      {
+        "title": "xUnit Documentation",
+        "url": "https://xunit.net/",
+        "summary": "Testing framework commonly used in .NET projects."
+      }
+    ],
+    "cpp": [
+      {
+        "title": "cppreference",
+        "url": "https://en.cppreference.com/w/",
+        "summary": "C++ language and standard library reference."
+      },
+      {
+        "title": "ISO C++ Foundation",
+        "url": "https://isocpp.org/",
+        "summary": "C++ guidelines and language resources."
+      },
+      {
+        "title": "CMake Documentation",
+        "url": "https://cmake.org/documentation/",
+        "summary": "Official CMake build system documentation."
+      },
+      {
+        "title": "LLVM Documentation",
+        "url": "https://llvm.org/docs/",
+        "summary": "Compiler infrastructure and tooling docs."
+      },
+      {
+        "title": "GCC Documentation",
+        "url": "https://gcc.gnu.org/onlinedocs/",
+        "summary": "GNU compiler collection docs."
+      },
+      {
+        "title": "GoogleTest Documentation",
+        "url": "https://google.github.io/googletest/",
+        "summary": "Unit testing framework for C++."
+      },
+      {
+        "title": "Boost Documentation",
+        "url": "https://www.boost.org/doc/",
+        "summary": "Boost C++ libraries documentation."
+      },
+      {
+        "title": "MSVC C++ Documentation",
+        "url": "https://learn.microsoft.com/en-us/cpp/",
+        "summary": "Microsoft C++ compiler and tooling docs."
+      }
+    ],
+    "java": [
+      {
+        "title": "Java SE Documentation",
+        "url": "https://docs.oracle.com/en/java/",
+        "summary": "Official Java platform documentation."
+      },
+      {
+        "title": "OpenJDK",
+        "url": "https://openjdk.org/",
+        "summary": "OpenJDK project and release resources."
+      },
+      {
+        "title": "Spring Documentation",
+        "url": "https://spring.io/projects",
+        "summary": "Spring ecosystem project documentation."
+      },
+      {
+        "title": "Maven Documentation",
+        "url": "https://maven.apache.org/guides/",
+        "summary": "Apache Maven build and dependency docs."
+      },
+      {
+        "title": "Gradle Documentation",
+        "url": "https://docs.gradle.org/current/userguide/userguide.html",
+        "summary": "Gradle build tool documentation."
+      },
+      {
+        "title": "JUnit 5 User Guide",
+        "url": "https://junit.org/junit5/docs/current/user-guide/",
+        "summary": "Official JUnit 5 testing guide."
+      },
+      {
+        "title": "Jakarta EE Documentation",
+        "url": "https://jakarta.ee/learn/docs/",
+        "summary": "Enterprise Java specifications and guides."
+      },
+      {
+        "title": "Project Lombok",
+        "url": "https://projectlombok.org/features/",
+        "summary": "Common Java code-generation annotations and usage."
+      }
+    ],
+    "php": [
+      {
+        "title": "PHP Manual",
+        "url": "https://www.php.net/docs.php",
+        "summary": "Official PHP manual."
+      },
+      {
+        "title": "Composer Documentation",
+        "url": "https://getcomposer.org/doc/",
+        "summary": "Dependency management for PHP projects."
+      },
+      {
+        "title": "Laravel Documentation",
+        "url": "https://laravel.com/docs",
+        "summary": "Official Laravel framework docs."
+      },
+      {
+        "title": "Symfony Documentation",
+        "url": "https://symfony.com/doc/current/index.html",
+        "summary": "Official Symfony framework docs."
+      },
+      {
+        "title": "PHPUnit Documentation",
+        "url": "https://phpunit.readthedocs.io/",
+        "summary": "Testing framework for PHP."
+      },
+      {
+        "title": "PSR Standards",
+        "url": "https://www.php-fig.org/psr/",
+        "summary": "PHP-FIG interoperability standards."
+      },
+      {
+        "title": "Packagist",
+        "url": "https://packagist.org/",
+        "summary": "Primary package registry for Composer."
+      },
+      {
+        "title": "PHP The Right Way",
+        "url": "https://phptherightway.com/",
+        "summary": "Community best-practice guide for modern PHP."
+      }
+    ],
+    "rust": [
+      {
+        "title": "The Rust Book",
+        "url": "https://doc.rust-lang.org/book/",
+        "summary": "Official Rust learning resource."
+      },
+      {
+        "title": "Rust Standard Library",
+        "url": "https://doc.rust-lang.org/std/",
+        "summary": "Standard library API reference."
+      },
+      {
+        "title": "Rust by Example",
+        "url": "https://doc.rust-lang.org/rust-by-example/",
+        "summary": "Practical Rust examples."
+      },
+      {
+        "title": "Cargo Book",
+        "url": "https://doc.rust-lang.org/cargo/",
+        "summary": "Package manager and build tool documentation."
+      },
+      {
+        "title": "The Rust Reference",
+        "url": "https://doc.rust-lang.org/reference/",
+        "summary": "Language reference for advanced Rust topics."
+      },
+      {
+        "title": "docs.rs",
+        "url": "https://docs.rs/",
+        "summary": "API documentation for Rust crates."
+      },
+      {
+        "title": "Tokio Documentation",
+        "url": "https://docs.rs/tokio/latest/tokio/",
+        "summary": "Async runtime and utilities for Rust."
+      },
+      {
+        "title": "Serde Documentation",
+        "url": "https://serde.rs/",
+        "summary": "Serialization framework for Rust."
+      }
+    ],
+    "go": [
+      {
+        "title": "Go Documentation",
+        "url": "https://go.dev/doc/",
+        "summary": "Official Go docs and tutorials."
+      },
+      {
+        "title": "pkg.go.dev",
+        "url": "https://pkg.go.dev/",
+        "summary": "Go package documentation index."
+      },
+      {
+        "title": "Go by Example",
+        "url": "https://gobyexample.com/",
+        "summary": "Hands-on Go examples."
+      },
+      {
+        "title": "Go Language Specification",
+        "url": "https://go.dev/ref/spec",
+        "summary": "Official Go language specification."
+      },
+      {
+        "title": "Go Modules Reference",
+        "url": "https://go.dev/ref/mod",
+        "summary": "Module system and dependency management."
+      },
+      {
+        "title": "Effective Go",
+        "url": "https://go.dev/doc/effective_go",
+        "summary": "Style and best practices for Go."
+      },
+      {
+        "title": "Go Blog",
+        "url": "https://go.dev/blog/",
+        "summary": "Official Go team articles and announcements."
+      },
+      {
+        "title": "Go net/http Package",
+        "url": "https://pkg.go.dev/net/http",
+        "summary": "HTTP server and client package docs."
+      }
+    ],
+    "sql": [
+      {
+        "title": "SQLite Documentation",
+        "url": "https://www.sqlite.org/docs.html",
+        "summary": "Official SQLite documentation."
+      },
+      {
+        "title": "SQLite Query Language",
+        "url": "https://www.sqlite.org/lang.html",
+        "summary": "SQLite SQL syntax and language reference."
+      },
+      {
+        "title": "PostgreSQL Documentation",
+        "url": "https://www.postgresql.org/docs/",
+        "summary": "Official PostgreSQL documentation."
+      },
+      {
+        "title": "MySQL Documentation",
+        "url": "https://dev.mysql.com/doc/",
+        "summary": "Official MySQL documentation."
+      },
+      {
+        "title": "SQL Server Documentation",
+        "url": "https://learn.microsoft.com/en-us/sql/",
+        "summary": "Microsoft SQL Server docs."
+      },
+      {
+        "title": "MariaDB Documentation",
+        "url": "https://mariadb.com/kb/en/documentation/",
+        "summary": "MariaDB documentation and knowledge base."
+      },
+      {
+        "title": "PostgreSQL Tutorial",
+        "url": "https://www.postgresql.org/docs/current/tutorial.html",
+        "summary": "PostgreSQL tutorial for core SQL concepts."
+      },
+      {
+        "title": "Use The Index, Luke",
+        "url": "https://use-the-index-luke.com/",
+        "summary": "SQL indexing and query optimization guide."
+      }
+    ],
+    "kotlin": [
+      {
+        "title": "Kotlin Documentation",
+        "url": "https://kotlinlang.org/docs/home.html",
+        "summary": "Official Kotlin language and tooling docs."
+      },
+      {
+        "title": "Kotlin Language Reference",
+        "url": "https://kotlinlang.org/docs/reference/",
+        "summary": "Core language reference for Kotlin."
+      },
+      {
+        "title": "Kotlin Coroutines Guide",
+        "url": "https://kotlinlang.org/docs/coroutines-overview.html",
+        "summary": "Asynchronous programming with Kotlin coroutines."
+      },
+      {
+        "title": "Ktor Documentation",
+        "url": "https://ktor.io/docs/",
+        "summary": "Ktor framework documentation for Kotlin backends."
+      },
+      {
+        "title": "Android Kotlin Guides",
+        "url": "https://developer.android.com/kotlin",
+        "summary": "Kotlin usage in Android development."
+      },
+      {
+        "title": "Gradle Kotlin DSL",
+        "url": "https://docs.gradle.org/current/userguide/kotlin_dsl.html",
+        "summary": "Build configuration with Kotlin DSL."
+      },
+      {
+        "title": "Kotlin API Reference",
+        "url": "https://kotlinlang.org/api/latest/jvm/stdlib/",
+        "summary": "Standard library API reference."
+      },
+      {
+        "title": "JetBrains Kotlin Blog",
+        "url": "https://blog.jetbrains.com/kotlin/",
+        "summary": "Official Kotlin articles and updates."
+      }
+    ],
+    "swift": [
+      {
+        "title": "Swift.org Documentation",
+        "url": "https://www.swift.org/documentation/",
+        "summary": "Official Swift language documentation."
+      },
+      {
+        "title": "The Swift Programming Language",
+        "url": "https://docs.swift.org/swift-book/",
+        "summary": "Official Swift language book."
+      },
+      {
+        "title": "Swift API Design Guidelines",
+        "url": "https://www.swift.org/documentation/api-design-guidelines/",
+        "summary": "Best practices for Swift APIs."
+      },
+      {
+        "title": "Apple Swift Resources",
+        "url": "https://developer.apple.com/swift/",
+        "summary": "Apple Swift ecosystem resources."
+      },
+      {
+        "title": "Swift Package Manager",
+        "url": "https://www.swift.org/package-manager/",
+        "summary": "Dependency management and build tool for Swift."
+      },
+      {
+        "title": "Swift Evolution",
+        "url": "https://github.com/apple/swift-evolution",
+        "summary": "Language proposals and design changes."
+      },
+      {
+        "title": "Xcode Documentation",
+        "url": "https://developer.apple.com/documentation/xcode",
+        "summary": "Apple Xcode tooling docs."
+      },
+      {
+        "title": "Swift Standard Library",
+        "url": "https://developer.apple.com/documentation/swift/swift_standard_library",
+        "summary": "Swift standard library reference."
+      }
+    ],
+    "ruby": [
+      {
+        "title": "Ruby Documentation",
+        "url": "https://www.ruby-lang.org/en/documentation/",
+        "summary": "Official Ruby language docs."
+      },
+      {
+        "title": "Ruby Core API",
+        "url": "https://ruby-doc.org/core/",
+        "summary": "Ruby core API reference."
+      },
+      {
+        "title": "Ruby Standard Library",
+        "url": "https://ruby-doc.org/stdlib/",
+        "summary": "Standard library reference for Ruby."
+      },
+      {
+        "title": "RubyGems Guides",
+        "url": "https://guides.rubygems.org/",
+        "summary": "Package management with RubyGems."
+      },
+      {
+        "title": "Bundler Documentation",
+        "url": "https://bundler.io/guides.html",
+        "summary": "Dependency management for Ruby projects."
+      },
+      {
+        "title": "Rails Guides",
+        "url": "https://guides.rubyonrails.org/",
+        "summary": "Official Ruby on Rails guides."
+      },
+      {
+        "title": "Rails API Docs",
+        "url": "https://api.rubyonrails.org/",
+        "summary": "Ruby on Rails API reference."
+      },
+      {
+        "title": "RSpec Documentation",
+        "url": "https://rspec.info/documentation/",
+        "summary": "Testing framework for Ruby."
+      }
+    ],
+    "scala": [
+      {
+        "title": "Scala Documentation",
+        "url": "https://docs.scala-lang.org/",
+        "summary": "Official Scala documentation."
+      },
+      {
+        "title": "Scala 3 Reference",
+        "url": "https://docs.scala-lang.org/scala3/reference/",
+        "summary": "Scala 3 language reference."
+      },
+      {
+        "title": "Scala API",
+        "url": "https://www.scala-lang.org/api/current/",
+        "summary": "Scala standard library API."
+      },
+      {
+        "title": "sbt Documentation",
+        "url": "https://www.scala-sbt.org/documentation.html",
+        "summary": "Build tooling for Scala projects."
+      },
+      {
+        "title": "Play Framework Docs",
+        "url": "https://www.playframework.com/documentation/latest/Home",
+        "summary": "Play framework documentation."
+      },
+      {
+        "title": "Akka Docs",
+        "url": "https://doc.akka.io/docs/akka/current/",
+        "summary": "Akka toolkit documentation."
+      },
+      {
+        "title": "ScalaTest User Guide",
+        "url": "https://www.scalatest.org/user_guide",
+        "summary": "Testing in Scala with ScalaTest."
+      },
+      {
+        "title": "Typelevel Cats Docs",
+        "url": "https://typelevel.org/cats/",
+        "summary": "Functional programming abstractions for Scala."
+      }
+    ],
+    "powershell": [
+      {
+        "title": "PowerShell Documentation",
+        "url": "https://learn.microsoft.com/en-us/powershell/",
+        "summary": "Official PowerShell documentation."
+      },
+      {
+        "title": "PowerShell Cmdlet Reference",
+        "url": "https://learn.microsoft.com/en-us/powershell/module/",
+        "summary": "Cmdlet and module reference."
+      },
+      {
+        "title": "PowerShell Scripting Guide",
+        "url": "https://learn.microsoft.com/en-us/powershell/scripting/",
+        "summary": "Writing scripts and automation in PowerShell."
+      },
+      {
+        "title": "PowerShell Gallery",
+        "url": "https://www.powershellgallery.com/",
+        "summary": "Community modules and scripts repository."
+      },
+      {
+        "title": "Pester Documentation",
+        "url": "https://pester.dev/docs/quick-start",
+        "summary": "Testing framework for PowerShell scripts."
+      },
+      {
+        "title": "Microsoft Graph PowerShell",
+        "url": "https://learn.microsoft.com/en-us/powershell/microsoftgraph/",
+        "summary": "Graph automation with PowerShell SDK."
+      },
+      {
+        "title": "DSC Documentation",
+        "url": "https://learn.microsoft.com/en-us/powershell/dsc/overview",
+        "summary": "Desired State Configuration docs."
+      },
+      {
+        "title": "PowerShell GitHub Repo",
+        "url": "https://github.com/PowerShell/PowerShell",
+        "summary": "Source and issue tracker for PowerShell."
+      }
+    ],
+    "bash": [
+      {
+        "title": "GNU Bash Manual",
+        "url": "https://www.gnu.org/software/bash/manual/",
+        "summary": "Official GNU Bash reference manual."
+      },
+      {
+        "title": "Bash Guide for Beginners",
+        "url": "https://tldp.org/LDP/Bash-Beginners-Guide/html/",
+        "summary": "Introductory Bash scripting guide."
+      },
+      {
+        "title": "Advanced Bash-Scripting Guide",
+        "url": "https://tldp.org/LDP/abs/html/",
+        "summary": "Advanced Bash scripting techniques."
+      },
+      {
+        "title": "ShellCheck",
+        "url": "https://www.shellcheck.net/",
+        "summary": "Shell script static analysis and best practices."
+      },
+      {
+        "title": "POSIX Shell Command Language",
+        "url": "https://pubs.opengroup.org/onlinepubs/9699919799/utilities/V3_chap02.html",
+        "summary": "POSIX shell language specification."
+      },
+      {
+        "title": "GNU Coreutils Manual",
+        "url": "https://www.gnu.org/software/coreutils/manual/",
+        "summary": "Core command-line utilities documentation."
+      },
+      {
+        "title": "Bash Hackers Wiki",
+        "url": "https://wiki.bash-hackers.org/",
+        "summary": "Community Bash references and patterns."
+      },
+      {
+        "title": "jq Manual",
+        "url": "https://stedolan.github.io/jq/manual/",
+        "summary": "JSON processing tool commonly used in shell scripts."
+      }
+    ],
+    "docker": [
+      {
+        "title": "Docker Documentation",
+        "url": "https://docs.docker.com/",
+        "summary": "Official Docker documentation."
+      },
+      {
+        "title": "Dockerfile Reference",
+        "url": "https://docs.docker.com/engine/reference/builder/",
+        "summary": "Dockerfile instruction reference."
+      },
+      {
+        "title": "Docker Compose Docs",
+        "url": "https://docs.docker.com/compose/",
+        "summary": "Compose specification and usage."
+      },
+      {
+        "title": "Docker CLI Reference",
+        "url": "https://docs.docker.com/engine/reference/commandline/cli/",
+        "summary": "Command line reference for Docker."
+      },
+      {
+        "title": "Docker Networking",
+        "url": "https://docs.docker.com/network/",
+        "summary": "Docker networking concepts and drivers."
+      },
+      {
+        "title": "Docker Storage",
+        "url": "https://docs.docker.com/storage/",
+        "summary": "Volumes and storage drivers."
+      },
+      {
+        "title": "Docker Build Docs",
+        "url": "https://docs.docker.com/build/",
+        "summary": "Image build systems and optimization."
+      },
+      {
+        "title": "Docker Security",
+        "url": "https://docs.docker.com/engine/security/",
+        "summary": "Container hardening and runtime security."
+      }
+    ],
+    "kubernetes": [
+      {
+        "title": "Kubernetes Documentation",
+        "url": "https://kubernetes.io/docs/",
+        "summary": "Official Kubernetes docs."
+      },
+      {
+        "title": "Kubernetes Concepts",
+        "url": "https://kubernetes.io/docs/concepts/",
+        "summary": "Core Kubernetes objects and architecture."
+      },
+      {
+        "title": "kubectl Reference",
+        "url": "https://kubernetes.io/docs/reference/kubectl/",
+        "summary": "Command-line management reference."
+      },
+      {
+        "title": "Kubernetes API Reference",
+        "url": "https://kubernetes.io/docs/reference/generated/kubernetes-api/",
+        "summary": "API object definitions and versions."
+      },
+      {
+        "title": "Helm Documentation",
+        "url": "https://helm.sh/docs/",
+        "summary": "Kubernetes package management with Helm."
+      },
+      {
+        "title": "Kustomize Docs",
+        "url": "https://kubectl.docs.kubernetes.io/",
+        "summary": "Configuration customization and overlays."
+      },
+      {
+        "title": "Ingress-NGINX Docs",
+        "url": "https://kubernetes.github.io/ingress-nginx/",
+        "summary": "Ingress controller docs."
+      },
+      {
+        "title": "Prometheus Operator Docs",
+        "url": "https://prometheus-operator.dev/docs/",
+        "summary": "Monitoring stack on Kubernetes."
+      }
+    ],
+    "linux": [
+      {
+        "title": "Linux man-pages Project",
+        "url": "https://www.kernel.org/doc/man-pages/",
+        "summary": "Linux system call and C library manual pages."
+      },
+      {
+        "title": "Kernel Documentation",
+        "url": "https://www.kernel.org/doc/html/latest/",
+        "summary": "Linux kernel documentation."
+      },
+      {
+        "title": "systemd Documentation",
+        "url": "https://www.freedesktop.org/wiki/Software/systemd/",
+        "summary": "Init system and service management docs."
+      },
+      {
+        "title": "Arch Linux Wiki",
+        "url": "https://wiki.archlinux.org/",
+        "summary": "Extensive Linux administration reference."
+      },
+      {
+        "title": "Debian Administrator Handbook",
+        "url": "https://debian-handbook.info/",
+        "summary": "Linux administration best practices."
+      },
+      {
+        "title": "Ubuntu Server Guide",
+        "url": "https://ubuntu.com/server/docs",
+        "summary": "Server setup and administration docs."
+      },
+      {
+        "title": "Nginx Documentation",
+        "url": "https://nginx.org/en/docs/",
+        "summary": "Web server and reverse proxy docs."
+      },
+      {
+        "title": "Apache HTTP Server Docs",
+        "url": "https://httpd.apache.org/docs/",
+        "summary": "Apache HTTP Server documentation."
+      }
+    ],
+    "git": [
+      {
+        "title": "Git Documentation",
+        "url": "https://git-scm.com/doc",
+        "summary": "Official Git documentation portal."
+      },
+      {
+        "title": "Pro Git Book",
+        "url": "https://git-scm.com/book/en/v2",
+        "summary": "Comprehensive Git book."
+      },
+      {
+        "title": "Git Reference",
+        "url": "https://git-scm.com/docs",
+        "summary": "Command reference for Git."
+      },
+      {
+        "title": "GitHub Docs",
+        "url": "https://docs.github.com/",
+        "summary": "GitHub workflows and repository management docs."
+      },
+      {
+        "title": "GitLab Docs",
+        "url": "https://docs.gitlab.com/",
+        "summary": "GitLab CI/CD and repository docs."
+      },
+      {
+        "title": "Conventional Commits",
+        "url": "https://www.conventionalcommits.org/",
+        "summary": "Commit message convention reference."
+      },
+      {
+        "title": "Semantic Versioning",
+        "url": "https://semver.org/",
+        "summary": "Versioning scheme used with release workflows."
+      },
+      {
+        "title": "Atlassian Git Tutorials",
+        "url": "https://www.atlassian.com/git/tutorials",
+        "summary": "Practical Git tutorials and workflows."
+      }
+    ],
+    "c": [
+      {
+        "title": "C Reference",
+        "url": "https://en.cppreference.com/w/c",
+        "summary": "C language and standard library reference."
+      },
+      {
+        "title": "GNU C Manual",
+        "url": "https://www.gnu.org/software/c-intro-and-ref/manual/",
+        "summary": "GNU C introduction and reference."
+      },
+      {
+        "title": "Clang Documentation",
+        "url": "https://clang.llvm.org/docs/",
+        "summary": "Clang compiler and tooling docs."
+      },
+      {
+        "title": "GCC C Docs",
+        "url": "https://gcc.gnu.org/onlinedocs/",
+        "summary": "GCC C compiler documentation."
+      },
+      {
+        "title": "CMake Documentation",
+        "url": "https://cmake.org/documentation/",
+        "summary": "Build tool docs for C projects."
+      },
+      {
+        "title": "GNU libc Manual",
+        "url": "https://www.gnu.org/software/libc/manual/",
+        "summary": "Standard C library reference."
+      },
+      {
+        "title": "POSIX C API",
+        "url": "https://pubs.opengroup.org/onlinepubs/9699919799/",
+        "summary": "POSIX standards for C programming."
+      },
+      {
+        "title": "Valgrind Documentation",
+        "url": "https://valgrind.org/docs/manual/",
+        "summary": "Memory debugging and profiling tooling."
+      }
+    ],
+    "dart": [
+      {
+        "title": "Dart Documentation",
+        "url": "https://dart.dev/guides",
+        "summary": "Official Dart language guides."
+      },
+      {
+        "title": "Dart Language Tour",
+        "url": "https://dart.dev/language",
+        "summary": "Language syntax and core features."
+      },
+      {
+        "title": "pub.dev",
+        "url": "https://pub.dev/",
+        "summary": "Dart/Flutter package repository."
+      },
+      {
+        "title": "Flutter Documentation",
+        "url": "https://docs.flutter.dev/",
+        "summary": "Official Flutter documentation."
+      },
+      {
+        "title": "Flutter Cookbook",
+        "url": "https://docs.flutter.dev/cookbook",
+        "summary": "Practical recipes for Flutter development."
+      },
+      {
+        "title": "Dart API Docs",
+        "url": "https://api.dart.dev/",
+        "summary": "Dart standard library API reference."
+      },
+      {
+        "title": "Dart Effective Guide",
+        "url": "https://dart.dev/effective-dart",
+        "summary": "Best practices for writing Dart code."
+      },
+      {
+        "title": "Flutter Architecture",
+        "url": "https://docs.flutter.dev/resources/architectural-overview",
+        "summary": "Flutter architecture overview."
+      }
+    ],
+    "lua": [
+      {
+        "title": "Lua.org Documentation",
+        "url": "https://www.lua.org/docs.html",
+        "summary": "Official Lua documentation index."
+      },
+      {
+        "title": "Programming in Lua",
+        "url": "https://www.lua.org/pil/",
+        "summary": "Classic Lua programming book."
+      },
+      {
+        "title": "Lua 5.4 Reference Manual",
+        "url": "https://www.lua.org/manual/5.4/",
+        "summary": "Language reference manual."
+      },
+      {
+        "title": "Luarocks Documentation",
+        "url": "https://luarocks.org/",
+        "summary": "Lua package manager docs."
+      },
+      {
+        "title": "OpenResty Documentation",
+        "url": "https://openresty.org/en/docs.html",
+        "summary": "Lua in Nginx/OpenResty environment."
+      },
+      {
+        "title": "Neovim Lua Guide",
+        "url": "https://neovim.io/doc/user/lua-guide.html",
+        "summary": "Using Lua for Neovim configuration and plugins."
+      },
+      {
+        "title": "Lua C API",
+        "url": "https://www.lua.org/manual/5.4/manual.html#4",
+        "summary": "Embedding and extending Lua via C API."
+      },
+      {
+        "title": "Awesome Lua",
+        "url": "https://github.com/LewisJEllis/awesome-lua",
+        "summary": "Curated Lua ecosystem resources."
+      }
+    ],
+    "r": [
+      {
+        "title": "R Project Manuals",
+        "url": "https://cran.r-project.org/manuals.html",
+        "summary": "Official R language manuals."
+      },
+      {
+        "title": "CRAN Task Views",
+        "url": "https://cran.r-project.org/web/views/",
+        "summary": "Curated package collections by domain."
+      },
+      {
+        "title": "R Packages Book",
+        "url": "https://r-pkgs.org/",
+        "summary": "Package development and distribution for R."
+      },
+      {
+        "title": "Tidyverse Documentation",
+        "url": "https://www.tidyverse.org/",
+        "summary": "Tidyverse package ecosystem docs."
+      },
+      {
+        "title": "ggplot2 Documentation",
+        "url": "https://ggplot2.tidyverse.org/",
+        "summary": "Data visualization with ggplot2."
+      },
+      {
+        "title": "Shiny Documentation",
+        "url": "https://shiny.posit.co/",
+        "summary": "Web apps with R and Shiny."
+      },
+      {
+        "title": "R Markdown Guide",
+        "url": "https://rmarkdown.rstudio.com/",
+        "summary": "Reproducible reporting with R Markdown."
+      },
+      {
+        "title": "Posit Documentation",
+        "url": "https://docs.posit.co/",
+        "summary": "RStudio/Posit tooling documentation."
+      }
+    ],
+    "elixir": [
+      {
+        "title": "Elixir Documentation",
+        "url": "https://elixir-lang.org/docs.html",
+        "summary": "Official Elixir documentation."
+      },
+      {
+        "title": "Elixir Getting Started",
+        "url": "https://elixir-lang.org/getting-started/introduction.html",
+        "summary": "Introductory Elixir guide."
+      },
+      {
+        "title": "HexDocs",
+        "url": "https://hexdocs.pm/",
+        "summary": "Documentation host for Elixir packages."
+      },
+      {
+        "title": "Mix Tool Docs",
+        "url": "https://hexdocs.pm/mix/Mix.html",
+        "summary": "Build tool and task runner for Elixir."
+      },
+      {
+        "title": "Phoenix Framework Docs",
+        "url": "https://hexdocs.pm/phoenix/overview.html",
+        "summary": "Web framework docs for Elixir."
+      },
+      {
+        "title": "Ecto Documentation",
+        "url": "https://hexdocs.pm/ecto/Ecto.html",
+        "summary": "Database wrapper and query generator for Elixir."
+      },
+      {
+        "title": "OTP Design Principles",
+        "url": "https://www.erlang.org/doc/design_principles/des_princ.html",
+        "summary": "OTP concepts used by Elixir runtime."
+      },
+      {
+        "title": "Nerves Documentation",
+        "url": "https://hexdocs.pm/nerves/getting-started.html",
+        "summary": "Embedded systems development with Elixir."
+      }
+    ],
+    "perl": [
+      {
+        "title": "Perl Documentation",
+        "url": "https://perldoc.perl.org/",
+        "summary": "Official Perl language documentation."
+      },
+      {
+        "title": "Modern Perl Book",
+        "url": "https://www.modernperlbooks.com/books/modern_perl_2016/index.html",
+        "summary": "Best practices and modern Perl style."
+      },
+      {
+        "title": "CPAN",
+        "url": "https://metacpan.org/",
+        "summary": "Perl package ecosystem and API docs."
+      },
+      {
+        "title": "Mojolicious Documentation",
+        "url": "https://docs.mojolicious.org/",
+        "summary": "Modern Perl web framework docs."
+      },
+      {
+        "title": "Dancer2 Documentation",
+        "url": "https://metacpan.org/pod/Dancer2",
+        "summary": "Lightweight Perl web framework documentation."
+      },
+      {
+        "title": "DBI Documentation",
+        "url": "https://metacpan.org/pod/DBI",
+        "summary": "Perl database interface docs."
+      },
+      {
+        "title": "Perl Testing Tutorial",
+        "url": "https://metacpan.org/pod/Test::More",
+        "summary": "Testing patterns in Perl with Test::More."
+      },
+      {
+        "title": "Perl Best Practices",
+        "url": "https://www.oreilly.com/library/view/perl-best-practices/0596001738/",
+        "summary": "Reference for maintainable Perl code."
+      }
+    ],
+    "haskell": [
+      {
+        "title": "Haskell Documentation",
+        "url": "https://www.haskell.org/documentation/",
+        "summary": "Official Haskell documentation portal."
+      },
+      {
+        "title": "Learn You a Haskell",
+        "url": "http://learnyouahaskell.com/",
+        "summary": "Practical Haskell introduction."
+      },
+      {
+        "title": "GHC Users Guide",
+        "url": "https://downloads.haskell.org/ghc/latest/docs/users_guide/",
+        "summary": "Compiler documentation for GHC."
+      },
+      {
+        "title": "Haskell Language Report",
+        "url": "https://www.haskell.org/onlinereport/haskell2010/",
+        "summary": "Haskell language report."
+      },
+      {
+        "title": "Hackage",
+        "url": "https://hackage.haskell.org/",
+        "summary": "Haskell package repository."
+      },
+      {
+        "title": "Cabal Documentation",
+        "url": "https://cabal.readthedocs.io/",
+        "summary": "Build tool and package manager docs."
+      },
+      {
+        "title": "Stack Documentation",
+        "url": "https://docs.haskellstack.org/en/stable/",
+        "summary": "Project and dependency management for Haskell."
+      },
+      {
+        "title": "Servant Documentation",
+        "url": "https://docs.servant.dev/",
+        "summary": "Typed web APIs in Haskell."
+      }
+    ],
+    "clojure": [
+      {
+        "title": "Clojure Docs",
+        "url": "https://clojure.org/guides/getting_started",
+        "summary": "Official Clojure getting started docs."
+      },
+      {
+        "title": "Clojure API",
+        "url": "https://clojure.github.io/clojure/",
+        "summary": "Official Clojure API documentation."
+      },
+      {
+        "title": "Clojure Guides",
+        "url": "https://clojure.org/guides/",
+        "summary": "Core language and tooling guides."
+      },
+      {
+        "title": "Leiningen Documentation",
+        "url": "https://leiningen.org/",
+        "summary": "Project automation and dependency management."
+      },
+      {
+        "title": "Clojure CLI Reference",
+        "url": "https://clojure.org/reference/deps_and_cli",
+        "summary": "deps.edn and CLI usage."
+      },
+      {
+        "title": "Ring Wiki",
+        "url": "https://github.com/ring-clojure/ring/wiki",
+        "summary": "HTTP abstractions for Clojure web apps."
+      },
+      {
+        "title": "Compojure Documentation",
+        "url": "https://github.com/weavejester/compojure",
+        "summary": "Routing library for Clojure."
+      },
+      {
+        "title": "Reitit Documentation",
+        "url": "https://github.com/metosin/reitit",
+        "summary": "Fast Clojure routing library docs."
+      }
+    ],
+    "objective_c": [
+      {
+        "title": "Objective-C Programming Language",
+        "url": "https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/ProgrammingWithObjectiveC/Introduction/Introduction.html",
+        "summary": "Apple's Objective-C language guide."
+      },
+      {
+        "title": "Apple Objective-C Runtime",
+        "url": "https://developer.apple.com/documentation/objectivec",
+        "summary": "Objective-C runtime API documentation."
+      },
+      {
+        "title": "Xcode Documentation",
+        "url": "https://developer.apple.com/documentation/xcode",
+        "summary": "Apple development tools and project configuration."
+      },
+      {
+        "title": "Cocoa Documentation",
+        "url": "https://developer.apple.com/documentation/Cocoa",
+        "summary": "Cocoa frameworks for macOS applications."
+      },
+      {
+        "title": "Cocoa Touch Documentation",
+        "url": "https://developer.apple.com/documentation/uikit",
+        "summary": "UIKit reference for iOS development."
+      },
+      {
+        "title": "Foundation Framework",
+        "url": "https://developer.apple.com/documentation/foundation",
+        "summary": "Core classes and data types."
+      },
+      {
+        "title": "NSOperation and GCD",
+        "url": "https://developer.apple.com/documentation/dispatch",
+        "summary": "Concurrency patterns in Apple platforms."
+      },
+      {
+        "title": "Objective-C ARC Guide",
+        "url": "https://clang.llvm.org/docs/AutomaticReferenceCounting.html",
+        "summary": "Automatic Reference Counting behavior and rules."
+      }
+    ],
+    "julia": [
+      {
+        "title": "Julia Documentation",
+        "url": "https://docs.julialang.org/en/v1/",
+        "summary": "Official Julia documentation."
+      },
+      {
+        "title": "Julia Base API",
+        "url": "https://docs.julialang.org/en/v1/base/base/",
+        "summary": "Core language and standard library reference."
+      },
+      {
+        "title": "Julia Package Manager",
+        "url": "https://pkgdocs.julialang.org/",
+        "summary": "Pkg.jl dependency management docs."
+      },
+      {
+        "title": "Julia DataFrames",
+        "url": "https://dataframes.juliadata.org/stable/",
+        "summary": "DataFrames package documentation."
+      },
+      {
+        "title": "Flux.jl Documentation",
+        "url": "https://fluxml.ai/Flux.jl/stable/",
+        "summary": "Machine learning library for Julia."
+      },
+      {
+        "title": "DifferentialEquations.jl",
+        "url": "https://docs.sciml.ai/DiffEqDocs/stable/",
+        "summary": "Scientific computing and differential equations."
+      },
+      {
+        "title": "Plots.jl Documentation",
+        "url": "https://docs.juliaplots.org/stable/",
+        "summary": "Plotting in Julia."
+      },
+      {
+        "title": "Julia Discourse",
+        "url": "https://discourse.julialang.org/",
+        "summary": "Community discussions and practical guidance."
+      }
+    ],
+    "matlab": [
+      {
+        "title": "MATLAB Documentation",
+        "url": "https://www.mathworks.com/help/matlab/",
+        "summary": "Official MATLAB language and API docs."
+      },
+      {
+        "title": "MATLAB Language Fundamentals",
+        "url": "https://www.mathworks.com/help/matlab/language-fundamentals.html",
+        "summary": "Syntax and core MATLAB concepts."
+      },
+      {
+        "title": "Simulink Documentation",
+        "url": "https://www.mathworks.com/help/simulink/",
+        "summary": "Model-based design and simulation docs."
+      },
+      {
+        "title": "MATLAB OOP",
+        "url": "https://www.mathworks.com/help/matlab/object-oriented-programming.html",
+        "summary": "Object-oriented programming in MATLAB."
+      },
+      {
+        "title": "MATLAB App Designer",
+        "url": "https://www.mathworks.com/help/matlab/app-designer.html",
+        "summary": "GUI development in MATLAB."
+      },
+      {
+        "title": "MATLAB Unit Testing",
+        "url": "https://www.mathworks.com/help/matlab/matlab_prog/write-simple-test-case-with-class-based-unit-tests.html",
+        "summary": "Testing with MATLAB's unit test framework."
+      },
+      {
+        "title": "MATLAB File I/O",
+        "url": "https://www.mathworks.com/help/matlab/import_export/read-and-write-data-files.html",
+        "summary": "Reading and writing files in MATLAB."
+      },
+      {
+        "title": "MATLAB Optimization Toolbox",
+        "url": "https://www.mathworks.com/help/optim/",
+        "summary": "Optimization algorithms and usage."
+      }
+    ],
+    "terraform": [
+      {
+        "title": "Terraform Documentation",
+        "url": "https://developer.hashicorp.com/terraform/docs",
+        "summary": "Official Terraform docs."
+      },
+      {
+        "title": "Terraform Language",
+        "url": "https://developer.hashicorp.com/terraform/language",
+        "summary": "HCL and Terraform language reference."
+      },
+      {
+        "title": "Terraform Registry",
+        "url": "https://registry.terraform.io/",
+        "summary": "Provider and module registry."
+      },
+      {
+        "title": "Terraform Provider Development",
+        "url": "https://developer.hashicorp.com/terraform/plugin/framework",
+        "summary": "Building custom providers."
+      },
+      {
+        "title": "Terraform State",
+        "url": "https://developer.hashicorp.com/terraform/language/state",
+        "summary": "State handling and remote backends."
+      },
+      {
+        "title": "Terraform CLI",
+        "url": "https://developer.hashicorp.com/terraform/cli",
+        "summary": "CLI commands and workflows."
+      },
+      {
+        "title": "HashiCorp Learn Terraform",
+        "url": "https://developer.hashicorp.com/terraform/tutorials",
+        "summary": "Step-by-step practical Terraform labs."
+      },
+      {
+        "title": "OpenTofu Documentation",
+        "url": "https://opentofu.org/docs/",
+        "summary": "Open source Terraform-compatible IaC docs."
+      }
+    ],
+    "ansible": [
+      {
+        "title": "Ansible Documentation",
+        "url": "https://docs.ansible.com/",
+        "summary": "Official Ansible docs."
+      },
+      {
+        "title": "Ansible User Guide",
+        "url": "https://docs.ansible.com/ansible/latest/user_guide/index.html",
+        "summary": "Core Ansible workflows and usage."
+      },
+      {
+        "title": "Ansible Playbooks",
+        "url": "https://docs.ansible.com/ansible/latest/playbook_guide/index.html",
+        "summary": "Playbook syntax and patterns."
+      },
+      {
+        "title": "Ansible Modules Index",
+        "url": "https://docs.ansible.com/ansible/latest/collections/index_module.html",
+        "summary": "Module and collection documentation."
+      },
+      {
+        "title": "Ansible Best Practices",
+        "url": "https://docs.ansible.com/ansible/latest/tips_tricks/ansible_tips_tricks.html",
+        "summary": "Recommended layout and operations."
+      },
+      {
+        "title": "Ansible Galaxy",
+        "url": "https://galaxy.ansible.com/",
+        "summary": "Community roles and collections."
+      },
+      {
+        "title": "AWX Documentation",
+        "url": "https://ansible.readthedocs.io/projects/awx/en/latest/",
+        "summary": "Automation controller project docs."
+      },
+      {
+        "title": "Red Hat Ansible Docs",
+        "url": "https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/",
+        "summary": "Enterprise Ansible platform documentation."
+      }
+    ],
+    "aws": [
+      {
+        "title": "AWS Documentation",
+        "url": "https://docs.aws.amazon.com/",
+        "summary": "Official AWS service documentation."
+      },
+      {
+        "title": "AWS Well-Architected",
+        "url": "https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html",
+        "summary": "Design principles for reliable cloud systems."
+      },
+      {
+        "title": "AWS SDK for Python (Boto3)",
+        "url": "https://boto3.amazonaws.com/v1/documentation/api/latest/index.html",
+        "summary": "AWS automation with Python SDK."
+      },
+      {
+        "title": "AWS CLI Reference",
+        "url": "https://docs.aws.amazon.com/cli/latest/reference/",
+        "summary": "Command-line management of AWS resources."
+      },
+      {
+        "title": "AWS IAM Documentation",
+        "url": "https://docs.aws.amazon.com/iam/",
+        "summary": "Identity and access management docs."
+      },
+      {
+        "title": "Amazon S3 Documentation",
+        "url": "https://docs.aws.amazon.com/s3/",
+        "summary": "Storage service APIs and best practices."
+      },
+      {
+        "title": "Amazon EC2 Documentation",
+        "url": "https://docs.aws.amazon.com/ec2/",
+        "summary": "Virtual compute service documentation."
+      },
+      {
+        "title": "AWS Lambda Documentation",
+        "url": "https://docs.aws.amazon.com/lambda/",
+        "summary": "Serverless function development."
+      }
+    ],
+    "azure": [
+      {
+        "title": "Azure Documentation",
+        "url": "https://learn.microsoft.com/en-us/azure/",
+        "summary": "Official Azure docs."
+      },
+      {
+        "title": "Azure Architecture Center",
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/",
+        "summary": "Reference architectures and cloud design guidance."
+      },
+      {
+        "title": "Azure CLI Documentation",
+        "url": "https://learn.microsoft.com/en-us/cli/azure/",
+        "summary": "Managing Azure with CLI."
+      },
+      {
+        "title": "Azure SDK for Python",
+        "url": "https://learn.microsoft.com/en-us/python/api/overview/azure/",
+        "summary": "Azure automation and SDK usage."
+      },
+      {
+        "title": "Azure Resource Manager",
+        "url": "https://learn.microsoft.com/en-us/azure/azure-resource-manager/",
+        "summary": "Infrastructure provisioning in Azure."
+      },
+      {
+        "title": "Azure DevOps Documentation",
+        "url": "https://learn.microsoft.com/en-us/azure/devops/",
+        "summary": "Pipelines, repos and boards in Azure DevOps."
+      },
+      {
+        "title": "Azure Functions",
+        "url": "https://learn.microsoft.com/en-us/azure/azure-functions/",
+        "summary": "Serverless applications on Azure."
+      },
+      {
+        "title": "Microsoft Entra ID Docs",
+        "url": "https://learn.microsoft.com/en-us/entra/",
+        "summary": "Identity and access management on Microsoft cloud."
+      }
+    ]
+  }
+}

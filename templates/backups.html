@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phoenix Backup & Restore Manager - Phoenix AI</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Fira+Code:wght@400;500&display=swap">
+    <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='agent.css') }}?v=11">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=11">
+    <style>
+        .backups-layout {
+            display: grid;
+            grid-template-columns: 1.2fr 1fr;
+            gap: 24px;
+        }
+        @media (max-width: 1024px) {
+            .backups-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+        .backup-card-item {
+            background: rgba(18, 26, 43, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 10px;
+            padding: 14px 16px;
+            margin-bottom: 10px;
+            transition: all 0.2s ease;
+        }
+        .backup-card-item:hover {
+            border-color: rgba(99, 102, 241, 0.4);
+            background: rgba(26, 38, 64, 0.7);
+        }
+        .incident-card-item {
+            background: rgba(18, 26, 43, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 10px;
+            padding: 14px 16px;
+            margin-bottom: 10px;
+            transition: all 0.2s ease;
+        }
+        .incident-card-item:hover {
+            border-color: rgba(99, 102, 241, 0.4);
+            background: rgba(26, 38, 64, 0.7);
+        }
+    </style>
+</head>
+<body>
+    {% include 'topbar.html' %}
+
+    <div class="page-container">
+        <!-- PAGE HERO -->
+        <div class="page-hero">
+            <div class="page-hero-title">
+                <h1>🛡️ Backup & Restore Manager</h1>
+                <div class="page-hero-subtitle">Automatische Sicherungspunkte, Safe-Restore mit Pre-Snapshot und Incident-Lernprotokoll</div>
+                <div class="hero-badges-row" style="margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap;">
+                    <span class="badge badge-success"><span class="pulse-circle"></span> Snapshot Engine: AKTIV</span>
+                    <span class="badge badge-info">Safe-Restore Guard</span>
+                    <span class="badge badge-purple">Self-Healing Traces</span>
+                </div>
+            </div>
+            <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                <div id="status" class="badge badge-info" style="font-size: 0.85rem; padding: 8px 14px;">Bereit.</div>
+                <button id="backups-refresh-btn" class="btn btn-primary" type="button">🔄 Backups laden</button>
+                <button id="incidents-refresh-btn" class="btn btn-secondary" type="button">📜 Incidents laden</button>
+            </div>
+        </div>
+
+        <div class="backups-layout">
+            <!-- MAIN COLUMN: RESTORE & BACKUPS -->
+            <div>
+                <!-- RESTORE WORKFLOW PANEL -->
+                <div class="glass-panel" style="margin-bottom: 20px;">
+                    <h3 style="margin-top: 0; color: #fff;">🔄 Safe-Restore Workflow</h3>
+                    <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 16px;">
+                        Wähle einen Sicherungspunkt aus. Phoenix fertigt vor der Wiederherstellung automatisch einen Snapshot des aktuellen Zustands an.
+                    </p>
+
+                    <div style="display: flex; flex-direction: column; gap: 14px;">
+                        <div>
+                            <label style="display: block; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 6px;">Sicherungspunkt wählen</label>
+                            <select id="backup-select" class="form-control" style="width: 100%;">
+                                <option value="">-- Backup auswählen --</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label style="display: block; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 6px;">Restore-Grund (Root Cause)</label>
+                            <input id="restore-reason" class="form-control" type="text" placeholder="z. B. Syntaxfehler in Route beheben, Regression im Coder">
+                        </div>
+
+                        <div>
+                            <label style="display: block; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 6px;">Zusätzliche Notizen</label>
+                            <textarea id="restore-notes" class="form-control" rows="2" placeholder="optional: Detaillierte Fehlerbeschreibung..."></textarea>
+                        </div>
+
+                        <div style="display: flex; gap: 10px; margin-top: 6px; flex-wrap: wrap;">
+                            <button id="restore-execute-btn" class="btn btn-success" type="button">🚀 Backup laden & ausführen</button>
+                            <button id="restore-report-btn" class="btn btn-secondary" type="button">📋 Nur Incident melden</button>
+                        </div>
+                    </div>
+
+                    <details style="margin-top: 18px; background: rgba(0,0,0,0.25); border-radius: 8px; padding: 10px 14px;">
+                        <summary style="cursor: pointer; font-size: 0.82rem; color: #94a3b8; font-weight: 500;">🔍 Restore-Ergebnis & JSON-Protokoll</summary>
+                        <pre id="restore-output" style="margin-top: 10px; font-family: 'Fira Code', monospace; font-size: 0.8rem; color: #cbd5e1; max-height: 220px; overflow-y: auto;">Noch keine Aktion.</pre>
+                    </details>
+                </div>
+
+                <!-- BACKUP LIST PANEL -->
+                <div class="glass-panel">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+                        <h3 style="margin: 0; color: #fff;">📦 Vorhandene Sicherungspunkte</h3>
+                        <div id="backup-summary" class="badge badge-info">Keine Daten geladen.</div>
+                    </div>
+                    <div id="backup-list" style="margin-top: 12px;"></div>
+                </div>
+            </div>
+
+            <!-- SIDEBAR COLUMN: INCIDENTS -->
+            <div>
+                <!-- RESTORE INCIDENTS PANEL -->
+                <div class="glass-panel">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+                        <h3 style="margin: 0; color: #fff;">📜 Restore-Incidents & Lernprotokoll</h3>
+                        <div id="incident-summary" class="badge badge-purple">Keine Daten geladen.</div>
+                    </div>
+                    <div id="incident-list" style="margin-top: 12px;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function api(url, options) {
+            const response = await fetch(url, options);
+            const contentType = (response.headers.get("content-type") || "").toLowerCase();
+            let data = null;
+            if (contentType.includes("application/json")) data = await response.json();
+            else data = { ok: response.ok, raw: await response.text() };
+            if (!response.ok || !data.ok) {
+                throw new Error((data && data.error) || ("HTTP " + response.status));
+            }
+            return data;
+        }
+
+        function el(id) {
+            return document.getElementById(id);
+        }
+
+        function setStatus(message, isError = false) {
+            const node = el("status");
+            if (!node) return;
+            node.textContent = message;
+            node.className = isError ? "badge badge-warning" : "badge badge-success";
+        }
+
+        function escapeHtml(text) {
+            return String(text || "")
+                .replaceAll("&", "&amp;")
+                .replaceAll("<", "&lt;")
+                .replaceAll(">", "&gt;");
+        }
+
+        function setRestoreOutput(data) {
+            const box = el("restore-output");
+            if (!box) return;
+            box.textContent = JSON.stringify(data || {}, null, 2);
+        }
+
+        function renderBackups(items) {
+            const list = el("backup-list");
+            const select = el("backup-select");
+            const summary = el("backup-summary");
+            const rows = Array.isArray(items) ? items : [];
+            if (summary) summary.textContent = "Verfügbare Backups: " + rows.length;
+            if (select) {
+                select.innerHTML = "<option value=\"\">-- Backup auswählen --</option>";
+                rows.forEach((item) => {
+                    const option = document.createElement("option");
+                    option.value = String(item.path || "");
+                    option.textContent = String(item.created_at || "-") + " | " + String(item.file_path || item.goal || item.name || "-");
+                    select.appendChild(option);
+                });
+            }
+            if (!list) return;
+            if (!rows.length) {
+                list.innerHTML = "<div style=\"color: var(--text-muted); padding: 12px; text-align: center;\">Keine Backups gefunden.</div>";
+                return;
+            }
+            list.innerHTML = rows.map((item) => (
+                "<div class=\"backup-card-item\">"
+                + "<div style=\"display:flex; justify-content:space-between; align-items:center;\"><strong style=\"color:#60a5fa; font-size:0.95rem;\">" + escapeHtml(item.name || "-") + "</strong><span class=\"badge badge-success\" style=\"font-size:0.72rem;\">" + escapeHtml(String(item.size_bytes || 0)) + " Bytes</span></div>"
+                + "<div style=\"font-size: 0.78rem; color: var(--text-muted); margin: 6px 0;\">"
+                + "Datum: <strong style=\"color:#cbd5e1;\">" + escapeHtml(item.created_at || "-") + "</strong>"
+                + " | Ziel: <span style=\"color:#93c5fd;\">" + escapeHtml(item.file_path || item.goal || "-") + "</span>"
+                + "</div>"
+                + "<div style=\"font-family:'Fira Code', monospace; font-size: 0.75rem; color: #a7f3d0; word-break: break-all;\">" + escapeHtml(item.path || "-") + "</div>"
+                + "</div>"
+            )).join("");
+        }
+
+        function renderIncidents(items) {
+            const list = el("incident-list");
+            const summary = el("incident-summary");
+            const rows = Array.isArray(items) ? items : [];
+            const openCount = rows.filter((item) => String(item.status || "").toLowerCase() === "open").length;
+            const resolvedCount = rows.filter((item) => String(item.status || "").toLowerCase() === "resolved").length;
+            if (summary) summary.textContent = "Gesamt: " + rows.length + " | Offen: " + openCount + " | Behoben: " + resolvedCount;
+            if (!list) return;
+            if (!rows.length) {
+                list.innerHTML = "<div style=\"color: var(--text-muted); padding: 12px; text-align: center;\">Keine Restore-Incidents vorhanden.</div>";
+                return;
+            }
+            list.innerHTML = rows.map((item) => {
+                const isResolved = String(item.status || "").toLowerCase() === "resolved";
+                const badgeClass = isResolved ? "badge-success" : "badge-warning";
+                return (
+                    "<div class=\"incident-card-item\">"
+                    + "<div style=\"display:flex; justify-content:space-between; align-items:center; gap: 8px; flex-wrap: wrap;\">"
+                    + "<strong style=\"color:#fff; font-size:0.95rem;\">Incident #" + escapeHtml(item.id) + ": " + escapeHtml(item.restore_reason || "-") + "</strong>"
+                    + "<span class=\"badge " + badgeClass + "\" style=\"font-size:0.72rem;\">" + escapeHtml(item.status || "-") + "</span>"
+                    + "</div>"
+                    + "<div style=\"font-size: 0.78rem; color: var(--text-muted); margin: 6px 0;\">"
+                    + "Task: " + escapeHtml(item.task_id || "-") + " | Erstellt: " + escapeHtml(item.ts || "-") + "<br>"
+                    + "Ursache: <strong style=\"color:#cbd5e1;\">" + escapeHtml(item.root_cause || "-") + "</strong>"
+                    + "</div>"
+                    + "<div style=\"margin-top: 10px;\">"
+                    + (isResolved
+                        ? "<button type=\"button\" class=\"btn btn-secondary\" style=\"padding: 4px 10px; font-size: 0.78rem;\" data-incident-status=\"" + escapeHtml(item.id) + "\" data-next-status=\"open\">🔄 Wieder öffnen</button>"
+                        : "<button type=\"button\" class=\"btn btn-success\" style=\"padding: 4px 10px; font-size: 0.78rem;\" data-incident-status=\"" + escapeHtml(item.id) + "\" data-next-status=\"resolved\">✅ Als behoben markieren</button>")
+                    + "</div>"
+                    + "</div>"
+                );
+            }).join("");
+        }
+
+        async function loadBackups() {
+            const data = await api("/api/agent/backups?limit=100");
+            renderBackups(data.items || []);
+            return data;
+        }
+
+        async function loadIncidents() {
+            const data = await api("/api/agent/backup_restore/incidents?limit=50");
+            renderIncidents(data.items || []);
+            return data;
+        }
+
+        async function setIncidentStatus(incidentId, nextStatus) {
+            if (!incidentId) throw new Error("incident id fehlt");
+            if (!nextStatus) throw new Error("status fehlt");
+            const data = await api("/api/agent/backup_restore/incidents/" + encodeURIComponent(String(incidentId)) + "/status", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    status: nextStatus,
+                    actor: "backup-view",
+                }),
+            });
+            await loadIncidents();
+            setStatus("Incident #" + incidentId + " ist jetzt " + nextStatus + ".");
+            return data;
+        }
+
+        async function reportRestore(executeRestore) {
+            const backupPath = String(el("backup-select").value || "").trim();
+            const reason = String(el("restore-reason").value || "").trim();
+            const notes = String(el("restore-notes").value || "").trim();
+            if (!backupPath) throw new Error("Bitte ein Backup auswählen");
+            if (!reason) throw new Error("Bitte einen Restore-Grund angeben");
+
+            const route = executeRestore
+                ? "/api/agent/backup_restore/execute"
+                : "/api/agent/backup_restore/report";
+            if (executeRestore) {
+                const ok = window.confirm(
+                    "Backup jetzt wirklich laden?\n\n"
+                    + backupPath
+                    + "\n\nPhoenix erstellt vorher noch ein Sicherheits-Backup."
+                );
+                if (!ok) {
+                    setStatus("Restore abgebrochen.");
+                    return;
+                }
+            }
+
+            const data = await api(route, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    backup_path: backupPath,
+                    reason,
+                    notes,
+                    actor: "backup-view",
+                    auto_enqueue: true,
+                }),
+            });
+            setRestoreOutput(data);
+            await loadBackups();
+            await loadIncidents();
+            setStatus("Aktion erfolgreich abgeschlossen: " + (data.message || (executeRestore ? "Restore durchgeführt" : "Incident gemeldet")));
+            return data;
+        }
+
+        document.addEventListener("DOMContentLoaded", () => {
+            el("backups-refresh-btn")?.addEventListener("click", () => {
+                loadBackups().catch((err) => setStatus("Fehler beim Laden der Backups: " + err.message, true));
+            });
+            el("incidents-refresh-btn")?.addEventListener("click", () => {
+                loadIncidents().catch((err) => setStatus("Fehler beim Laden der Incidents: " + err.message, true));
+            });
+            el("restore-execute-btn")?.addEventListener("click", () => {
+                reportRestore(true).catch((err) => setStatus("Restore-Fehler: " + err.message, true));
+            });
+            el("restore-report-btn")?.addEventListener("click", () => {
+                reportRestore(false).catch((err) => setStatus("Incident-Fehler: " + err.message, true));
+            });
+            el("incident-list")?.addEventListener("click", (evt) => {
+                const target = evt.target;
+                if (!target || !target.getAttribute) return;
+                const incidentId = target.getAttribute("data-incident-status");
+                const nextStatus = target.getAttribute("data-next-status");
+                if (!incidentId || !nextStatus) return;
+                setIncidentStatus(incidentId, nextStatus).catch((err) => {
+                    setStatus("Status-Fehler: " + err.message, true);
+                });
+            });
+
+            loadBackups().catch((err) => setStatus("Init Backups Fehler: " + err.message, true));
+            loadIncidents().catch((err) => setStatus("Init Incidents Fehler: " + err.message, true));
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Virtual environments
+venv/
+.venv/
+
+# Local runtime data & DBs
+logs/
+data/
+Chats/
+models/
+backups/
+dist/
+installer/
+modules/llm/bin/
+modules/llm/bin_vulkan/
+*.db
+*.db-wal
+*.db-shm
+.env
+
+# Local-only private modules (never pushed to GitHub)
+modules/characters/
+templates/characters.html
+
+# IDE / OS
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini

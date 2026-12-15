@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="de">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phoenix Git Studio - Phoenix AI</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Fira+Code:wght@400;500&display=swap">
+    <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='agent.css') }}?v=11">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=11">
+    <style>
+        .git-layout-grid {
+            display: grid;
+            grid-template-columns: 1.1fr 1.3fr;
+            gap: 24px;
+        }
+        @media (max-width: 1024px) {
+            .git-layout-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        .dark-json-view {
+            background: rgba(8, 12, 22, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 8px;
+            padding: 12px;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.8rem;
+            color: #cbd5e1;
+            max-height: 240px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+<body>
+    {% include 'topbar.html' %}
+
+    <div class="page-container">
+        <!-- PAGE HERO -->
+        <div class="page-hero">
+            <div class="page-hero-title">
+                <h1>🌿 Git Version Control</h1>
+                <div class="page-hero-subtitle">Konservative Git-Integration für Status, Diff-Inspektion, Branching und Commits</div>
+                <div class="hero-badges-row" style="margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap;">
+                    <span class="badge badge-success"><span class="pulse-circle"></span> Git Engine: AKTIV</span>
+                    <span class="badge badge-info">Diff Inspector</span>
+                    <span class="badge badge-purple">Safe Branching</span>
+                </div>
+            </div>
+            <div style="display: flex; gap: 10px; align-items: center;">
+                <button id="git-refresh-btn" class="btn btn-primary" type="button">🔄 Status prüfen</button>
+            </div>
+        </div>
+
+        <div class="git-layout-grid">
+            <!-- MAIN CONTROLS -->
+            <div>
+                <!-- REPO CONTROL -->
+                <div class="glass-panel" style="margin-bottom: 20px;">
+                    <h3 style="margin-top: 0; color: #fff;">📁 Repository Pfad</h3>
+                    <div style="margin-top: 12px;">
+                        <input id="git-root" class="form-control" type="text" value="F:\KI\assistant" style="width: 100%;">
+                    </div>
+                    <div style="display: flex; gap: 10px; margin-top: 14px;">
+                        <button id="git-init-btn" class="btn btn-secondary" type="button">🌱 Repo initialisieren</button>
+                    </div>
+                    <div id="git-status" style="margin-top: 14px; padding: 10px 14px; background: rgba(0,0,0,0.25); border-radius: 8px; font-size: 0.82rem; color: #93c5fd;">Lade...</div>
+                </div>
+
+                <!-- BRANCH & COMMIT -->
+                <div class="glass-panel">
+                    <h3 style="margin-top: 0; color: #fff;">🌿 Branch & Commit Workflow</h3>
+                    <div style="display: flex; flex-direction: column; gap: 14px; margin-top: 14px;">
+                        <div>
+                            <label style="display: block; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 6px;">Branch Name</label>
+                            <input id="git-branch-name" class="form-control" type="text" value="phoenix/mvp" style="width: 100%;">
+                        </div>
+                        <div>
+                            <label style="display: block; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 6px;">Commit Message</label>
+                            <input id="git-commit-message" class="form-control" type="text" value="Phoenix MVP update" style="width: 100%;">
+                        </div>
+                        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                            <button id="git-branch-btn" class="btn btn-secondary" type="button">🌿 Branch anlegen</button>
+                            <button id="git-commit-btn" class="btn btn-success" type="button">💾 Alles committen</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- DIFF & COMMITS COLUMN -->
+            <div>
+                <div class="glass-panel" style="margin-bottom: 20px;">
+                    <h3 style="margin-top: 0; color: #fff;">📝 Diff Übersicht</h3>
+                    <pre id="git-diff" class="dark-json-view" style="max-height: 200px;"></pre>
+                </div>
+
+                <div class="glass-panel" style="margin-bottom: 20px;">
+                    <h3 style="margin-top: 0; color: #fff;">📜 Letzte Commits</h3>
+                    <pre id="git-commits" class="dark-json-view" style="max-height: 200px;"></pre>
+                </div>
+
+                <div class="glass-panel">
+                    <h3 style="margin-top: 0; color: #fff;">📡 API Telemetrie</h3>
+                    <pre id="git-output" class="dark-json-view" style="max-height: 180px;"></pre>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script>
+(() => {
+  const els = {
+    root: document.getElementById('git-root'),
+    refresh: document.getElementById('git-refresh-btn'),
+    init: document.getElementById('git-init-btn'),
+    status: document.getElementById('git-status'),
+    diff: document.getElementById('git-diff'),
+    commits: document.getElementById('git-commits'),
+    output: document.getElementById('git-output'),
+    branchName: document.getElementById('git-branch-name'),
+    commitMessage: document.getElementById('git-commit-message'),
+    branchBtn: document.getElementById('git-branch-btn'),
+    commitBtn: document.getElementById('git-commit-btn'),
+  };
+  function pretty(v) { try { return JSON.stringify(v, null, 2); } catch { return String(v); } }
+  async function api(url, options = {}) {
+    const response = await fetch(url, { headers: { 'Content-Type': 'application/json', ...(options.headers || {}) }, ...options });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+    return data;
+  }
+  function setOutput(v) { els.output.textContent = pretty(v); }
+  async function loadAll() {
+    const root = encodeURIComponent(els.root.value.trim());
+    const health = await api(`/api/git/health?root_path=${root}`);
+    const status = await api(`/api/git/status?root_path=${root}`).catch((e) => ({ ok: false, error: e.message }));
+    const diff = await api(`/api/git/diff?root_path=${root}&limit_lines=200`).catch((e) => ({ ok: false, error: e.message }));
+    const commits = await api(`/api/git/commits?root_path=${root}&limit=10`).catch((e) => ({ ok: false, error: e.message }));
+    els.status.textContent = `git=${health.git_available} | repo=${health.inside_work_tree} | branch=${status.branch || '-'} | dirty=${status.dirty || false} | root=${health.root_path}`;
+    els.diff.textContent = pretty(diff);
+    els.commits.textContent = pretty(commits);
+    setOutput({ health, status, diff, commits });
+  }
+  els.refresh.addEventListener('click', () => loadAll().catch((e) => setOutput({ ok: false, error: e.message })));
+  els.init.addEventListener('click', () => api('/api/git/init', { method: 'POST', body: JSON.stringify({ root_path: els.root.value.trim() }) }).then((d) => { setOutput(d); return loadAll(); }).catch((e) => setOutput({ ok: false, error: e.message })));
+  els.branchBtn.addEventListener('click', () => api('/api/git/branch', { method: 'POST', body: JSON.stringify({ root_path: els.root.value.trim(), branch_name: els.branchName.value.trim() }) }).then((d) => { setOutput(d); return loadAll(); }).catch((e) => setOutput({ ok: false, error: e.message })));
+  els.commitBtn.addEventListener('click', () => api('/api/git/commit', { method: 'POST', body: JSON.stringify({ root_path: els.root.value.trim(), message: els.commitMessage.value.trim() }) }).then((d) => { setOutput(d); return loadAll(); }).catch((e) => setOutput({ ok: false, error: e.message })));
+  loadAll().catch((e) => setOutput({ ok: false, error: e.message }));
+})();
+</script>
+</body>
+</html>

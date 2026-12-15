@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="de">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phoenix Agent Studio</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='agent.css') }}?v=10">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=10">
+</head>
+<body>
+    {% include 'topbar.html' %}
+
+    <div class="agent-studio-container">
+        <!-- HEADER CARD -->
+        <div class="agent-header-card">
+            <div class="agent-header-title">
+                <h1>🤖 Agent Studio</h1>
+                <p>Automatische Aufgabenplanung, Goal-Queue und verfassungsgeschütztes Selbstverbesserungs-Radar.</p>
+            </div>
+            
+            <!-- MODE TABS -->
+            <div class="agent-nav-tabs" role="tablist">
+                <button type="button" class="agent-tab-btn active" data-agent-tab="simple">
+                    ⚡ Schnellfix
+                </button>
+                <button type="button" class="agent-tab-btn" data-agent-tab="queue">
+                    📋 Goal Queue
+                </button>
+                <button type="button" class="agent-tab-btn" data-agent-tab="radar">
+                    🛡️ Self-Improvement Radar
+                </button>
+                <button type="button" class="agent-tab-btn" data-agent-tab="manual">
+                    🛠️ Erweitert
+                </button>
+            </div>
+        </div>
+
+        <!-- MAIN PANELS -->
+        <main class="agent-main-content">
+            <!-- 1. SCHNELLFIX (SIMPLE MODE) -->
+            <div class="glass-panel" data-agent-panel="simple">
+                <h3>⚡ Schnellfix (Empfohlener Standardweg)</h3>
+                <p class="panel-description">
+                    Gib einfach dein Ziel ein. Phoenix übernimmt die Analyse, erstellt automatisch den passenden Code-Entwurf (Draft) und prüft ihn vor der Anwendung.
+                </p>
+                <div class="simple-input-group">
+                    <input id="agent-simple-goal" type="text" placeholder="z. B. Memory-System bereinigen und Storage-Sync verbessern...">
+                    <button id="agent-simple-run-btn" class="btn-primary" type="button">1) Entwurf planen</button>
+                    <button id="agent-simple-ship-btn" class="btn-success" type="button">2) Freigeben & Anwenden</button>
+                </div>
+                <div id="agent-status" class="agent-status">Bereit</div>
+                <pre id="agent-simple-output" class="agent-detail"></pre>
+            </div>
+
+            <!-- 2. GOAL QUEUE -->
+            <div class="glass-panel agent-panel-hidden" data-agent-panel="queue">
+                <h3>📋 Goal Queue (Stapel-Verarbeitung)</h3>
+                <p class="panel-description">
+                    Füge mehrere Aufgaben untereinander ein (eine Zeile pro Ziel). Phoenix arbeitet sie der Reihe nach im Hintergrund ab.
+                </p>
+                <div class="simple-input-group" style="flex-direction: column;">
+                    <textarea id="agent-queue-goals" rows="3" class="simple-input" placeholder="z. B.&#10;Memory-Sync robuster machen&#10;Agent API-Logging verbessern" style="padding: 14px; background: rgba(15,23,42,0.8); border: 1px solid var(--border-color); border-radius: 10px; color: var(--text-main); font-family: inherit;"></textarea>
+                </div>
+                <div class="action-bar">
+                    <button id="agent-queue-enqueue-btn" class="btn-primary" type="button">➕ Queue befüllen</button>
+                    <button id="agent-queue-start-btn" class="btn-success" type="button">▶️ Queue starten</button>
+                    <button id="agent-queue-stop-btn" class="btn-secondary" type="button">⏹️ Stoppen</button>
+                    <button id="agent-queue-refresh-btn" class="btn-secondary" type="button">🔄 Aktualisieren</button>
+                    <button id="agent-queue-clear-btn" class="btn-secondary" type="button">🧹 Abbrechen</button>
+                    <select id="agent-queue-filter" aria-label="Queue Filter">
+                        <option value="active" selected>Aktive Tasks</option>
+                        <option value="all">Alle Tasks</option>
+                        <option value="queued">Wartend</option>
+                        <option value="done">Erledigt</option>
+                        <option value="failed">Fehlgeschlagen</option>
+                    </select>
+                    <label style="display: flex; align-items: center; gap: 6px; font-size: 0.85rem; color: var(--text-muted);">
+                        <input id="agent-queue-auto-refresh" type="checkbox" checked>
+                        Auto-Refresh (3s)
+                    </label>
+                </div>
+                <div id="agent-queue-progress" class="panel-description">Queue: Bereit</div>
+                <div id="agent-queue-pipeline" class="agent-queue-pipeline"></div>
+                <div id="agent-queue-list" class="agent-task-list"></div>
+                <pre id="agent-queue-output" class="agent-detail"></pre>
+            </div>
+
+            <!-- 3. SELF-IMPROVEMENT RADAR -->
+            <div class="glass-panel agent-panel-hidden" data-agent-panel="radar">
+                <h3>🛡️ Self-Improvement Radar (Verfassungsgeschützt)</h3>
+                <p class="panel-description">
+                    Phoenix analysiert im Hintergrund kontinuierlich System-Signale (Fehler-Logs, Simulationen) und schlägt dir Optimierungen vor. Alle Vorschläge sind durch die <strong>Phoenix Constitution (`CONSTITUTION.md`)</strong> geschützt und werden erst nach deiner 1-Klick-Freigabe angewendet.
+                </p>
+
+                <!-- HEALTH METRICS GRID -->
+                <div class="radar-metrics-grid">
+                    <div class="metric-card">
+                        <span class="metric-label">System-Zustand</span>
+                        <span class="metric-value good">💚 Gut (0 Fehler)</span>
+                        <span class="metric-sub">Keine aktiven Regressiven</span>
+                    </div>
+                    <div class="metric-card">
+                        <span class="metric-label">Geprüfte Strategien</span>
+                        <span class="metric-value">3 Muster</span>
+                        <span class="metric-sub">Agent Guard, Autodraft JSON, Ollama</span>
+                    </div>
+                    <div class="metric-card">
+                        <span class="metric-label">Sicherheits-Status</span>
+                        <span class="metric-value">🛡️ Geschützt</span>
+                        <span class="metric-sub">Python Hard-Block aktiv</span>
+                    </div>
+                </div>
+
+                <div class="action-bar">
+                    <label for="agent-self-kind-filter">Kategorie:</label>
+                    <select id="agent-self-kind-filter">
+                        <option value="">Alle Kategorien</option>
+                        <option value="task_failures">Task-Fehler</option>
+                        <option value="sandbox_quality">Sandbox-Qualität</option>
+                        <option value="knowledge_refresh">Wissens-Auffrischung</option>
+                        <option value="queue_guard">Queue-Schutz</option>
+                    </select>
+
+                    <label for="agent-self-min-priority">Priorität:</label>
+                    <select id="agent-self-min-priority">
+                        <option value="0">Alle (0+)</option>
+                        <option value="70">Mittel (70+)</option>
+                        <option value="80" selected>Hoch (80+)</option>
+                        <option value="90">Kritisch (90+)</option>
+                    </select>
+
+                    <button id="agent-self-scan-btn" class="btn-primary" type="button">🔎 Radar scannen</button>
+                    <button id="agent-self-enqueue-btn" class="btn-secondary" type="button">📥 Top 3 in Queue</button>
+                    <button id="agent-self-enqueue-start-btn" class="btn-success" type="button">🚀 Top 3 Queue + Start</button>
+                </div>
+
+                <div id="agent-self-list" class="agent-task-list"></div>
+
+                <!-- COLLAPSIBLE DEBUG DETAILS -->
+                <details class="debug-details">
+                    <summary>🔍 Technische Details & JSON-Rohdaten anzeigen</summary>
+                    <div id="agent-self-mode-stats" class="agent-guard-summary">Improvement-Modi: geladen</div>
+                    <div id="agent-self-regression-summary" class="agent-guard-summary">Regression-Summary: geladen</div>
+                    <pre id="agent-self-output" class="agent-detail"></pre>
+                </details>
+            </div>
+
+            <!-- 4. ERWEITERT (ADVANCED MANUAL MODE) -->
+            <div class="glass-panel agent-panel-hidden" data-agent-panel="manual">
+                <h3>🛠️ Erweitert (Manuelle Task-Steuerung)</h3>
+                <p class="panel-description">
+                    Nur für gezielte manuelle Eingriffe, wenn du Datei-Pfade, Suchen- & Ersetzen-Muster oder Simulationsbefehle direkt eingeben willst.
+                </p>
+                <div class="agent-grid">
+                    <label>Ziel (Goal)</label>
+                    <input id="agent-goal" type="text" placeholder="Zielbeschreibung">
+
+                    <label>Ziel-Datei</label>
+                    <input id="agent-file-path" type="text" placeholder="z. B. modules/coder/__init__.py">
+
+                    <label>Finden (Find)</label>
+                    <textarea id="agent-find-text" rows="2" placeholder="Exakter alter Textblock"></textarea>
+
+                    <label>Ersetzen (Replace)</label>
+                    <textarea id="agent-replace-text" rows="2" placeholder="Neuer Textblock"></textarea>
+
+                    <label>Simulations-Befehl</label>
+                    <input id="agent-simulation-command" type="text" placeholder="z. B. python test_script.py (optional)">
+                </div>
+
+                <div class="action-bar" style="margin-top: 16px;">
+                    <button id="agent-create-btn" class="btn-primary" type="button">Task erstellen</button>
+                    <button id="agent-autodraft-btn" class="btn-secondary" type="button">Auto-Draft (AI)</button>
+                    <button id="agent-approve-btn" class="btn-secondary" type="button">Freigeben (Approve)</button>
+                    <button id="agent-apply-btn" class="btn-success" type="button">Anwenden (Apply)</button>
+                    <button id="agent-refresh-btn" class="btn-secondary" type="button">Liste aktualisieren</button>
+                </div>
+
+                <div id="agent-task-list" class="agent-task-list" style="margin-top: 16px;"></div>
+
+                <details class="debug-details">
+                    <summary>🔍 Task-Details & Events</summary>
+                    <div id="agent-safety-summary">Safe-Apply: geladen</div>
+                    <pre id="agent-detail" class="agent-detail"></pre>
+                    <pre id="agent-events" class="agent-detail"></pre>
+                </details>
+            </div>
+
+            <!-- CODE CHANGE PREVIEW PANE -->
+            <div class="glass-panel" data-agent-panel="preview" style="margin-top: 20px;">
+                <h3>🔍 Änderungs-Vorschau (Diff)</h3>
+                <div id="agent-preview-meta" class="panel-description">Wähle eine Aufgabe aus, um die Code-Änderung einzusehen.</div>
+                <div class="agent-preview-grid">
+                    <div class="preview-pane">
+                        <h5>ALT (Vorher)</h5>
+                        <pre id="agent-preview-old">Noch keine Daten.</pre>
+                    </div>
+                    <div class="preview-pane">
+                        <h5>NEU (Nachher)</h5>
+                        <pre id="agent-preview-new">Noch keine Daten.</pre>
+                    </div>
+                </div>
+                <details class="debug-details" style="margin-top: 12px;">
+                    <summary>Unified Diff anzeigen</summary>
+                    <pre id="agent-preview-diff">Noch keine Daten.</pre>
+                </details>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            const tabs = Array.from(document.querySelectorAll("[data-agent-tab]"));
+            const panels = Array.from(document.querySelectorAll("[data-agent-panel]"));
+            if (!tabs.length || !panels.length) return;
+
+            function setMode(mode) {
+                tabs.forEach((tab) => {
+                    tab.classList.toggle("active", tab.getAttribute("data-agent-tab") === mode);
+                });
+                panels.forEach((panel) => {
+                    const panelMode = panel.getAttribute("data-agent-panel");
+                    const shouldShow = panelMode === mode || (panelMode === "preview" && mode !== "manual");
+                    panel.classList.toggle("agent-panel-hidden", !shouldShow);
+                });
+            }
+
+            tabs.forEach((tab) => {
+                tab.addEventListener("click", () => setMode(tab.getAttribute("data-agent-tab")));
+            });
+
+            const requestedMode = String(window.location.hash || "").replace(/^#/, "").trim().toLowerCase();
+            setMode(requestedMode || "simple");
+        });
+    </script>
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

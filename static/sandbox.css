@@ -1,0 +1,235 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: "Segoe UI", Tahoma, sans-serif;
+    background: radial-gradient(1200px 500px at 20% 0%, #16243a 0%, #0a0f1a 55%, #070b14 100%);
+    color: #e8eefc;
+}
+
+.topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 16px;
+    border-bottom: 1px solid #263a5c;
+    background: rgba(8, 14, 27, 0.86);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+}
+
+.topbar h1 {
+    margin: 0;
+    font-size: 24px;
+}
+
+.actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+button {
+    border: 1px solid #2f5fa7;
+    background: linear-gradient(180deg, #2b66c4, #1f4f99);
+    color: #fff;
+    padding: 8px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+button.secondary {
+    background: linear-gradient(180deg, #33445f, #24344f);
+    border-color: #3b4f70;
+}
+
+button:hover {
+    filter: brightness(1.08);
+}
+
+.status {
+    margin: 10px 16px;
+    padding: 10px;
+    border-radius: 10px;
+    background: rgba(25, 44, 70, 0.65);
+    border: 1px solid #2d4f7c;
+}
+
+.status.error {
+    background: rgba(83, 24, 24, 0.62);
+    border-color: #9e4343;
+    color: #ffd9d9;
+}
+
+.grid {
+    display: grid;
+    gap: 12px;
+    padding: 0 16px;
+    grid-template-columns: 1fr 1fr;
+}
+
+.card {
+    background: rgba(18, 26, 43, 0.7);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    padding: 16px;
+    backdrop-filter: blur(8px);
+}
+
+.card h2 {
+    margin: 0 0 12px 0;
+    font-size: 1.1rem;
+    color: #fff;
+    font-weight: 600;
+}
+
+.card.wide {
+    margin: 16px 0;
+}
+
+.row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 12px;
+}
+
+.row.inline {
+    flex-direction: row;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+
+.inline-opt {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+}
+
+label {
+    font-size: 13px;
+    color: #b9caeb;
+}
+
+input, select, textarea {
+    background: #0e1730;
+    color: #ecf2ff;
+    border: 1px solid #2a3f65;
+    border-radius: 7px;
+    padding: 8px 10px;
+}
+
+.hint {
+    margin: 6px 0 0 0;
+    color: #8fa6cf;
+    font-size: 12px;
+}
+
+.raw {
+    margin: 0;
+    min-height: 260px;
+    max-height: 380px;
+    overflow: auto;
+    background: rgba(8, 12, 22, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 8px;
+    padding: 14px;
+    font-family: 'Fira Code', monospace;
+    font-size: 13px;
+    color: #cbd5e1;
+}
+
+.raw:empty::before {
+    content: "Warte auf Ausführung oder Testlauf... Ergebnisse werden hier in Echtzeit dargestellt.";
+    color: rgba(255, 255, 255, 0.25);
+    font-style: italic;
+    font-family: 'Inter', sans-serif;
+    font-size: 0.9rem;
+}
+
+.raw.short {
+    min-height: 120px;
+    max-height: 220px;
+}
+
+.batch-meta {
+    margin-bottom: 10px;
+    font-size: 13px;
+    color: #bcd0f0;
+}
+
+.progress-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.progress-bar-outer {
+    flex: 1;
+    min-height: 12px;
+    border: 1px solid #2a3f65;
+    border-radius: 999px;
+    background: #0a1327;
+    overflow: hidden;
+}
+
+.progress-bar-inner {
+    height: 12px;
+    background: linear-gradient(90deg, #2a66cb, #3fa2ff);
+    transition: width .25s ease;
+}
+
+.progress-text {
+    min-width: 48px;
+    text-align: right;
+    color: #bcd0f0;
+    font-size: 12px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+}
+
+th, td {
+    padding: 8px;
+    border-bottom: 1px solid #1d2f4d;
+    text-align: left;
+    vertical-align: top;
+}
+
+th {
+    color: #b6caef;
+    background: rgba(20, 34, 58, 0.7);
+}
+
+td.title {
+    max-width: 520px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ok {
+    color: #72de94;
+    font-weight: 700;
+}
+
+.bad {
+    color: #ff8a8a;
+    font-weight: 700;
+}
+
+@media (max-width: 1200px) {
+    .grid {
+        grid-template-columns: 1fr;
+    }
+}

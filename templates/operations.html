@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="de">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phoenix Operations</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='agent.css') }}?v=10">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=7">
+</head>
+<body>
+    {% include 'topbar.html' %}
+
+    <div class="agent-studio-container">
+        <!-- HEADER CARD -->
+        <div class="agent-header-card">
+            <div class="agent-header-title">
+                <h1>🎛️ System Operations & Monitoring</h1>
+                <p>Zentraler Blick auf Observability, Notifications, Scheduler und aktuelle Empfehlungen.</p>
+            </div>
+        </div>
+
+    <div class="agent-layout">
+        <div class="agent-column agent-column-main">
+            <section class="agent-section">
+                <h3>Operations Status</h3>
+                <div class="button-row">
+                    <button id="ops-refresh-btn" type="button">Aktualisieren</button>
+                    <button id="ops-worker-start-btn" type="button">Worker starten</button>
+                    <button id="ops-worker-pause-btn" type="button">Worker pausieren</button>
+                    <button id="ops-worker-resume-btn" type="button">Worker fortsetzen</button>
+                    <button id="ops-scheduler-start-btn" type="button">Scheduler starten</button>
+                    <button id="ops-scheduler-stop-btn" type="button">Scheduler stoppen</button>
+                    <button id="ops-rules-evaluate-btn" type="button">Rules evaluieren</button>
+                    <button id="ops-jobs-purge-btn" type="button">Jobs bereinigen</button>
+                    <button id="ops-notifications-read-btn" type="button">Notifications als gelesen</button>
+                </div>
+                <div id="ops-summary" class="agent-inline-status">Lade...</div>
+                <div id="ops-badges" class="ops-badge-row"></div>
+            </section>
+            <section class="agent-section">
+                <h3>Insights</h3>
+                <div id="ops-insights" class="ops-list-box"></div>
+            </section>
+            <section class="agent-section">
+                <h3>Schedules</h3>
+                <label>Schedule Auswahl
+                    <select id="ops-schedule-select"></select>
+                </label>
+                <div class="button-row">
+                    <button id="ops-schedule-disable-btn" type="button">Ausgewählten Schedule deaktivieren</button>
+                    <button id="ops-schedule-enable-btn" type="button">Ausgewählten Schedule aktivieren</button>
+                    <button id="ops-schedule-delete-btn" type="button">Ausgewählten Schedule löschen</button>
+                </div>
+                <div id="ops-schedules" class="ops-list-box"></div>
+            </section>
+            <section class="agent-section">
+                <h3>Rules</h3>
+                <label>Rule Auswahl
+                    <select id="ops-rule-select"></select>
+                </label>
+                <div class="button-row">
+                    <button id="ops-rule-disable-btn" type="button">Ausgewählte Rule deaktivieren</button>
+                    <button id="ops-rule-enable-btn" type="button">Ausgewählte Rule aktivieren</button>
+                    <button id="ops-rule-delete-btn" type="button">Ausgewählte Rule löschen</button>
+                </div>
+                <div id="ops-rules" class="ops-list-box"></div>
+            </section>
+        </div>
+        <div class="agent-column agent-column-side">
+            <section class="agent-section">
+                <h3>Observability</h3>
+                <div id="ops-observability" class="ops-list-box"></div>
+            </section>
+            <section class="agent-section">
+                <h3>Notifications</h3>
+                <div id="ops-notifications" class="ops-list-box"></div>
+            </section>
+            <section class="agent-section">
+                <h3>Secrets</h3>
+                <div class="form-grid two-col">
+                    <label>Name<input id="ops-secret-name" type="text" value="example-token"></label>
+                    <label>ENV Var<input id="ops-secret-env" type="text" value="PHOENIX_EXAMPLE_TOKEN"></label>
+                    <label>Beschreibung<input id="ops-secret-desc" type="text" value="Beispiel Secret"></label>
+                </div>
+                <div class="button-row">
+                    <button id="ops-secret-create-btn" type="button">Secret-Ref anlegen</button>
+                </div>
+                <div id="ops-secrets" class="ops-list-box"></div>
+            </section>
+            <section class="agent-section">
+                <h3>Integrations</h3>
+                <div class="form-grid two-col">
+                    <label>Name<input id="ops-int-name" type="text" value="example-webhook"></label>
+                    <label>Typ<input id="ops-int-type" type="text" value="webhook"></label>
+                    <label>Webhook URL<input id="ops-int-url" type="text" value="http://127.0.0.1:9/test"></label>
+                </div>
+                <div class="button-row">
+                    <button id="ops-int-create-btn" type="button">Integration anlegen</button>
+                    <button id="ops-int-test-btn" type="button">Neueste testen</button>
+                </div>
+                <div id="ops-integrations" class="ops-list-box"></div>
+            </section>
+            <section class="agent-section">
+                <h3>API-Ausgabe</h3>
+                <pre id="ops-output" class="agent-json-box"></pre>
+            </section>
+        </div>
+    </div>
+</div>
+<script>
+(() => {
+  const els = {
+    refreshBtn: document.getElementById('ops-refresh-btn'),
+    summary: document.getElementById('ops-summary'),
+    insights: document.getElementById('ops-insights'),
+    schedules: document.getElementById('ops-schedules'),
+    rules: document.getElementById('ops-rules'),
+    badges: document.getElementById('ops-badges'),
+    observability: document.getElementById('ops-observability'),
+    notifications: document.getElementById('ops-notifications'),
+    secrets: document.getElementById('ops-secrets'),
+    integrations: document.getElementById('ops-integrations'),
+    output: document.getElementById('ops-output'),
+    workerStartBtn: document.getElementById('ops-worker-start-btn'),
+    workerPauseBtn: document.getElementById('ops-worker-pause-btn'),
+    workerResumeBtn: document.getElementById('ops-worker-resume-btn'),
+    schedulerStartBtn: document.getElementById('ops-scheduler-start-btn'),
+    schedulerStopBtn: document.getElementById('ops-scheduler-stop-btn'),
+    rulesEvaluateBtn: document.getElementById('ops-rules-evaluate-btn'),
+    jobsPurgeBtn: document.getElementById('ops-jobs-purge-btn'),
+    notificationsReadBtn: document.getElementById('ops-notifications-read-btn'),
+    secretName: document.getElementById('ops-secret-name'),
+    secretEnv: document.getElementById('ops-secret-env'),
+    secretDesc: document.getElementById('ops-secret-desc'),
+    secretCreateBtn: document.getElementById('ops-secret-create-btn'),
+    intName: document.getElementById('ops-int-name'),
+    intType: document.getElementById('ops-int-type'),
+    intUrl: document.getElementById('ops-int-url'),
+    intCreateBtn: document.getElementById('ops-int-create-btn'),
+    intTestBtn: document.getElementById('ops-int-test-btn'),
+    scheduleDisableBtn: document.getElementById('ops-schedule-disable-btn'),
+    scheduleEnableBtn: document.getElementById('ops-schedule-enable-btn'),
+    scheduleDeleteBtn: document.getElementById('ops-schedule-delete-btn'),
+    ruleDisableBtn: document.getElementById('ops-rule-disable-btn'),
+    ruleEnableBtn: document.getElementById('ops-rule-enable-btn'),
+    ruleDeleteBtn: document.getElementById('ops-rule-delete-btn'),
+    scheduleSelect: document.getElementById('ops-schedule-select'),
+    ruleSelect: document.getElementById('ops-rule-select'),
+  };
+  const state = { schedules: [], rules: [], secrets: [], integrations: [] };
+  function pretty(v) { try { return JSON.stringify(v, null, 2); } catch { return String(v); } }
+  async function api(url) {
+    const response = await fetch(url);
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+    return data;
+  }
+  async function requestJson(url, options = {}) {
+    const response = await fetch(url, { headers: { 'Content-Type': 'application/json', ...(options.headers || {}) }, ...options });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+    setOutput(data);
+    await loadAll();
+    return data;
+  }
+  function setOutput(v) { els.output.textContent = pretty(v); }
+  function renderListBox(el, items, emptyText, renderItem) {
+    if (!items || !items.length) {
+      el.innerHTML = `<div class="ops-list-item empty">${emptyText}</div>`;
+      return;
+    }
+    el.innerHTML = items.map(renderItem).join('');
+  }
+  function renderObservability(obs, scheduler) {
+    const jobs = (obs || {}).jobs || {};
+    const notifications = (obs || {}).notifications || {};
+    const selfImprove = (obs || {}).self_improvement || {};
+    const backpressure = ((scheduler || {}).loop || {}).backpressure || {};
+    const parts = [
+      `<div class="ops-list-item"><strong>Jobs</strong><span>queued=${jobs.queued_count ?? '-'} | running=${jobs.running_count ?? '-'} | failed=${jobs.failed_count ?? '-'} | done=${jobs.done_count ?? '-'}</span></div>`,
+      `<div class="ops-list-item"><strong>Notifications</strong><span>open=${notifications.open_count ?? '-'} | unread=${notifications.unread_count ?? '-'}</span></div>`,
+      `<div class="ops-list-item"><strong>Self-Improvement</strong><span>health=${selfImprove.health || '-'} | reviews=${selfImprove.review_count ?? '-'}</span></div>`,
+      `<div class="ops-list-item"><strong>Scheduler</strong><span>running=${((scheduler || {}).loop || {}).running ?? false} | blocked=${backpressure.blocked ?? false}</span></div>`,
+    ];
+    els.observability.innerHTML = parts.join('');
+  }
+  function renderBadges(obs, scheduler) {
+    const worker = ((obs || {}).jobs || {}).worker || {};
+    const loop = ((scheduler || {}).loop || {});
+    const backpressure = loop.backpressure || {};
+    const badges = [
+      { cls: worker.running ? 'ok' : 'warn', text: `Worker ${worker.running ? 'running' : 'stopped'}` },
+      { cls: worker.paused ? 'warn' : 'ok', text: `Worker ${worker.paused ? 'paused' : 'active'}` },
+      { cls: loop.running ? 'ok' : 'warn', text: `Scheduler ${loop.running ? 'running' : 'stopped'}` },
+      { cls: backpressure.blocked ? 'warn' : 'ok', text: `Backpressure ${backpressure.blocked ? 'on' : 'off'}` },
+    ];
+    els.badges.innerHTML = badges.map((item) => `<span class="ops-badge ${item.cls}">${item.text}</span>`).join('');
+  }
+  function renderInsights(data) {
+    renderListBox(els.insights, data.items || [], 'Keine Empfehlungen vorhanden.', (item) => `
+      <div class="ops-list-item glass-card">
+        <div class="ops-card-header">
+          <strong>💡 ${item.title || item.kind || 'Insight'}</strong>
+          <span class="ops-badge info">${item.priority ? 'P' + item.priority : 'Info'}</span>
+        </div>
+        <div class="ops-card-body">${item.reason || item.summary || item.kind || '-'}</div>
+      </div>
+    `);
+  }
+  function renderSchedules(data) {
+    renderListBox(els.schedules, data.items || [], 'Keine Schedules vorhanden.', (item) => `
+      <div class="ops-list-item glass-card">
+        <div class="ops-card-header">
+          <strong>⏱️ ${item.name}</strong>
+          <span class="ops-badge ${item.enabled ? 'ok' : 'warn'}">${item.enabled ? 'Aktiv' : 'Inaktiv'}</span>
+        </div>
+        <div class="ops-card-body">
+          <small>Job: <code>${item.job_type}</code> | Intervall: <code>${item.cron_or_interval}</code></small>
+        </div>
+      </div>
+    `);
+  }
+  function renderRules(data) {
+    renderListBox(els.rules, data.items || [], 'Keine Rules vorhanden.', (item) => `
+      <div class="ops-list-item glass-card">
+        <div class="ops-card-header">
+          <strong>⚖️ ${item.name}</strong>
+          <span class="ops-badge ${item.enabled ? 'ok' : 'warn'}">${item.enabled ? 'Aktiv' : 'Inaktiv'}</span>
+        </div>
+        <div class="ops-card-body">
+          <small>Condition: <code>${item.condition_type}</code> | Cooldown: ${item.cooldown_seconds ?? 0}s</small>
+        </div>
+      </div>
+    `);
+  }
+  function renderNotifications(data) {
+    renderListBox(els.notifications, data.items || [], 'Keine offenen Notifications.', (item) => `
+      <div class="ops-list-item glass-card">
+        <div class="ops-card-header">
+          <strong>🔔 ${item.title || item.kind || 'Notification'}</strong>
+          <span class="ops-badge warn">${item.status || 'open'}</span>
+        </div>
+        <div class="ops-card-body">${item.message || '-'}</div>
+        <div class="ops-card-footer"><small>${item.created_at || ''}</small></div>
+      </div>
+    `);
+  }
+  function renderSecrets(data) {
+    renderListBox(els.secrets, data.items || [], 'Keine Secret-Refs vorhanden.', (item) => `
+      <div class="ops-list-item glass-card">
+        <div class="ops-card-header">
+          <strong>🔑 ${item.name}</strong>
+          <span class="ops-badge ${item.present_in_env ? 'ok' : 'warn'}">${item.present_in_env ? 'Vorhanden' : 'Fehlt in ENV'}</span>
+        </div>
+        <div class="ops-card-body">
+          <small>ENV: <code>${item.env_var}</code> | Provider: ${item.provider}</small>
+        </div>
+        <div class="ops-inline-actions">
+          <button type="button" data-secret-delete="${item.secret_id}">Löschen</button>
+        </div>
+      </div>
+    `);
+  }
+  function renderIntegrations(data) {
+    renderListBox(els.integrations, data.items || [], 'Keine Integrationen vorhanden.', (item) => `
+      <div class="ops-list-item glass-card">
+        <div class="ops-card-header">
+          <strong>🌐 ${item.name}</strong>
+          <span class="ops-badge ${item.enabled ? 'ok' : 'warn'}">${item.enabled ? 'Aktiv' : 'Inaktiv'}</span>
+        </div>
+        <div class="ops-card-body">
+          <small>Typ: <code>${item.type}</code></small>
+        </div>
+        <div class="ops-inline-actions">
+          <button type="button" data-integration-test="${item.integration_id}">Test</button>
+          <button type="button" data-integration-enable="${item.integration_id}">Aktivieren</button>
+          <button type="button" data-integration-disable="${item.integration_id}">Deaktivieren</button>
+          <button type="button" data-integration-delete="${item.integration_id}">Löschen</button>
+        </div>
+      </div>
+    `);
+  }
+
+  async function action(url, body = {}) {
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+    setOutput(data);
+    await loadAll();
+  }
+  async function createSecret() {
+    return action('/api/secrets', {
+      name: els.secretName.value.trim(),
+      env_var: els.secretEnv.value.trim(),
+      description: els.secretDesc.value.trim(),
+      provider: 'env',
+    });
+  }
+  async function createIntegration() {
+    return action('/api/integrations', {
+      name: els.intName.value.trim(),
+      type: els.intType.value.trim(),
+      enabled: true,
+      config: { url: els.intUrl.value.trim() },
+    });
+  }
+  async function testLatestIntegration() {
+    const list = await api('/api/integrations?limit=1');
+    const item = (list.items || [])[0];
+    if (!item) throw new Error('Keine Integration vorhanden');
+    return action(`/api/integrations/${item.integration_id}/test`, {});
+  }
+  function selectedSchedule() {
+    const idx = parseInt(els.scheduleSelect.value || '0', 10);
+    return (state.schedules || [])[idx] || null;
+  }
+  function selectedRule() {
+    const idx = parseInt(els.ruleSelect.value || '0', 10);
+    return (state.rules || [])[idx] || null;
+  }
+  async function setScheduleEnabled(enabled) {
+    const item = selectedSchedule();
+    if (!item) throw new Error('Kein Schedule vorhanden');
+    return action(`/api/scheduler/schedules/${item.schedule_id}/enabled`, { enabled });
+  }
+  async function deleteSchedule() {
+    const item = selectedSchedule();
+    if (!item) throw new Error('Kein Schedule vorhanden');
+    const response = await fetch(`/api/scheduler/schedules/${item.schedule_id}`, { method: 'DELETE' });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+    setOutput(data);
+    await loadAll();
+  }
+  async function setRuleEnabled(enabled) {
+    const item = selectedRule();
+    if (!item) throw new Error('Keine Rule vorhanden');
+    return action(`/api/rules/${item.rule_id}/enabled`, { enabled });
+  }
+  async function deleteRule() {
+    const item = selectedRule();
+    if (!item) throw new Error('Keine Rule vorhanden');
+    const response = await fetch(`/api/rules/${item.rule_id}`, { method: 'DELETE' });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+    setOutput(data);
+    await loadAll();
+  }
+  async function loadAll() {
+    const [obs, insights, notifications, scheduler, schedules, rules, secrets, integrations] = await Promise.all([
+      api('/api/observability/summary'),
+      api('/api/insights/recommendations?limit=12'),
+      api('/api/notifications?status=open&limit=20'),
+      api('/api/scheduler/loop'),
+      api('/api/scheduler/schedules?limit=30'),
+      api('/api/rules?limit=30'),
+      api('/api/secrets?limit=30'),
+      api('/api/integrations?limit=30'),
+    ]);
+    els.summary.textContent = [
+      `queued=${((obs.jobs || {}).queued_count) ?? '-'}`,
+      `failed=${((obs.jobs || {}).failed_count) ?? '-'}`,
+      `done=${((obs.jobs || {}).done_count) ?? '-'}`,
+      `open_notifications=${(obs.notifications || {}).open_count ?? '-'}`,
+      `scheduler_running=${((scheduler.loop || {}).running) ?? false}`,
+      `regression_health=${((obs.self_improvement || {}).health) || '-'}`,
+    ].join(' | ');
+    renderBadges(obs, scheduler);
+    renderInsights(insights);
+    state.schedules = schedules.items || [];
+    state.rules = rules.items || [];
+    state.secrets = secrets.items || [];
+    state.integrations = integrations.items || [];
+    els.scheduleSelect.innerHTML = state.schedules.length
+      ? state.schedules.map((item, idx) => `<option value="${idx}">${item.name} | ${item.job_type} | enabled=${item.enabled}</option>`).join('')
+      : '<option value="">keine Schedules</option>';
+    els.ruleSelect.innerHTML = state.rules.length
+      ? state.rules.map((item, idx) => `<option value="${idx}">${item.name} | ${item.condition_type} | enabled=${item.enabled}</option>`).join('')
+      : '<option value="">keine Rules</option>';
+    renderSchedules(schedules);
+    renderRules(rules);
+    renderObservability(obs, scheduler);
+    renderNotifications(notifications);
+    renderSecrets(secrets);
+    renderIntegrations(integrations);
+    setOutput({ observability: obs, insights, notifications, scheduler, schedules, rules, secrets, integrations });
+  }
+  els.refreshBtn.addEventListener('click', () => loadAll().catch((err) => setOutput({ ok: false, error: err.message })));
+  els.workerStartBtn.addEventListener('click', () => action('/api/jobs/worker/start', { actor: 'operations-ui' }).catch((err) => setOutput({ ok: false, error: err.message })));
+  els.workerPauseBtn.addEventListener('click', () => action('/api/jobs/worker/pause', { actor: 'operations-ui' }).catch((err) => setOutput({ ok: false, error: err.message })));
+  els.workerResumeBtn.addEventListener('click', () => action('/api/jobs/worker/resume', { actor: 'operations-ui' }).catch((err) => setOutput({ ok: false, error: err.message })));
+  els.schedulerStartBtn.addEventListener('click', () => action('/api/scheduler/loop/start', { actor: 'operations-ui' }).catch((err) => setOutput({ ok: false, error: err.message })));
+  els.schedulerStopBtn.addEventListener('click', () => action('/api/scheduler/loop/stop', { actor: 'operations-ui' }).catch((err) => setOutput({ ok: false, error: err.message })));
+  els.rulesEvaluateBtn.addEventListener('click', () => action('/api/rules/evaluate', { limit: 100 }).catch((err) => setOutput({ ok: false, error: err.message })));
+  els.jobsPurgeBtn.addEventListener('click', () => action('/api/jobs/purge', { statuses: ['done', 'failed', 'canceled', 'blocked'], older_than_hours: 0, limit: 200 }).catch((err) => setOutput({ ok: false, error: err.message })));
+  els.notificationsReadBtn.addEventListener('click', () => action('/api/notifications/read_all', { status: 'open', limit: 500 }).catch((err) => setOutput({ ok: false, error: err.message })));
+  els.secretCreateBtn.addEventListener('click', () => createSecret().catch((err) => setOutput({ ok: false, error: err.message })));
+  els.intCreateBtn.addEventListener('click', () => createIntegration().catch((err) => setOutput({ ok: false, error: err.message })));
+  els.intTestBtn.addEventListener('click', () => testLatestIntegration().catch((err) => setOutput({ ok: false, error: err.message })));
+  els.secrets.addEventListener('click', (event) => {
+    const id = event.target && event.target.getAttribute && event.target.getAttribute('data-secret-delete');
+    if (!id) return;
+    requestJson(`/api/secrets/${id}`, { method: 'DELETE' }).catch((err) => setOutput({ ok: false, error: err.message }));
+  });
+  els.integrations.addEventListener('click', (event) => {
+    const target = event.target;
+    if (!target || !target.getAttribute) return;
+    const testId = target.getAttribute('data-integration-test');
+    const enableId = target.getAttribute('data-integration-enable');
+    const disableId = target.getAttribute('data-integration-disable');
+    const deleteId = target.getAttribute('data-integration-delete');
+    if (testId) requestJson(`/api/integrations/${testId}/test`, { method: 'POST', body: '{}' }).catch((err) => setOutput({ ok: false, error: err.message }));
+    if (enableId) requestJson(`/api/integrations/${enableId}/enabled`, { method: 'POST', body: JSON.stringify({ enabled: true }) }).catch((err) => setOutput({ ok: false, error: err.message }));
+    if (disableId) requestJson(`/api/integrations/${disableId}/enabled`, { method: 'POST', body: JSON.stringify({ enabled: false }) }).catch((err) => setOutput({ ok: false, error: err.message }));
+    if (deleteId) requestJson(`/api/integrations/${deleteId}`, { method: 'DELETE' }).catch((err) => setOutput({ ok: false, error: err.message }));
+  });
+  els.scheduleDisableBtn.addEventListener('click', () => setScheduleEnabled(false).catch((err) => setOutput({ ok: false, error: err.message })));
+  els.scheduleEnableBtn.addEventListener('click', () => setScheduleEnabled(true).catch((err) => setOutput({ ok: false, error: err.message })));
+  els.scheduleDeleteBtn.addEventListener('click', () => deleteSchedule().catch((err) => setOutput({ ok: false, error: err.message })));
+  els.ruleDisableBtn.addEventListener('click', () => setRuleEnabled(false).catch((err) => setOutput({ ok: false, error: err.message })));
+  els.ruleEnableBtn.addEventListener('click', () => setRuleEnabled(true).catch((err) => setOutput({ ok: false, error: err.message })));
+  els.ruleDeleteBtn.addEventListener('click', () => deleteRule().catch((err) => setOutput({ ok: false, error: err.message })));
+  loadAll().catch((err) => setOutput({ ok: false, error: err.message }));
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="de">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phoenix Jobs & Workflows</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='agent.css') }}?v=10">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=7">
+</head>
+<body>
+    {% include 'topbar.html' %}
+
+    <div class="agent-studio-container">
+        <!-- HEADER CARD -->
+        <div class="agent-header-card">
+            <div class="agent-header-title">
+                <h1>⚙️ Hintergrund-Jobs & Workflows</h1>
+                <p>Zentraler Blick auf Phoenix-Jobs und automatisierte Hintergrund-Aufgaben.</p>
+            </div>
+        </div>
+
+    <div class="agent-layout">
+        <div class="agent-column agent-column-main">
+            <section class="agent-section">
+                <h3>Steuerung</h3>
+                <div class="button-row">
+                    <button id="jobs-refresh-btn" type="button">Aktualisieren</button>
+                    <button id="jobs-claim-btn" type="button">Nächsten Job claimen</button>
+                </div>
+                <div class="button-row">
+                    <button id="jobs-worker-start-btn" type="button">Worker starten</button>
+                    <button id="jobs-worker-pause-btn" type="button">Worker pausieren</button>
+                    <button id="jobs-worker-resume-btn" type="button">Worker fortsetzen</button>
+                    <button id="jobs-worker-stop-btn" type="button">Worker stoppen</button>
+                </div>
+                <div class="form-grid two-col">
+                    <label>
+                        Status
+                        <select id="jobs-filter-status">
+                            <option value="">alle</option>
+                            <option value="queued">queued</option>
+                            <option value="running">running</option>
+                            <option value="done">done</option>
+                            <option value="failed">failed</option>
+                            <option value="canceled">canceled</option>
+                            <option value="blocked">blocked</option>
+                        </select>
+                    </label>
+                    <label>
+                        Modul
+                        <input id="jobs-filter-module" type="text" placeholder="z. B. agent">
+                    </label>
+                    <label>
+                        Typ
+                        <input id="jobs-filter-type" type="text" placeholder="z. B. filescan_run">
+                    </label>
+                </div>
+                <div class="form-grid two-col">
+                    <label>
+                        Purge Status
+                        <select id="jobs-purge-status">
+                            <option value="done,failed,canceled,blocked">abgeschlossene + Fehler</option>
+                            <option value="done">nur done</option>
+                            <option value="failed,canceled,blocked">nur Fehler/abgebrochen/blockiert</option>
+                        </select>
+                    </label>
+                    <label>
+                        Älter als Stunden
+                        <input id="jobs-purge-hours" type="number" value="24" min="0" max="720">
+                    </label>
+                    <label>
+                        Limit
+                        <input id="jobs-purge-limit" type="number" value="500" min="1" max="5000">
+                    </label>
+                </div>
+                <div class="button-row">
+                    <button id="jobs-purge-btn" type="button">Jobs bereinigen</button>
+                </div>
+                <div id="jobs-health" class="agent-inline-status">Lade...</div>
+                <div id="jobs-worker-status" class="agent-inline-status">Worker: Lade...</div>
+            </section>
+
+            <section class="agent-section">
+                <h3>Testjob anlegen</h3>
+                <div class="form-grid two-col">
+                    <label>
+                        Job-Typ
+                        <input id="jobs-create-type" type="text" value="test_job">
+                    </label>
+                    <label>
+                        Modul
+                        <input id="jobs-create-module" type="text" value="jobs">
+                    </label>
+                    <label>
+                        Priorität
+                        <input id="jobs-create-priority" type="number" value="50" min="0" max="100">
+                    </label>
+                    <label>
+                        Max Retries
+                        <input id="jobs-create-retries" type="number" value="1" min="0" max="20">
+                    </label>
+                </div>
+                <label>
+                    Payload JSON
+                    <textarea id="jobs-create-payload" rows="6">{
+  "source": "jobs-ui",
+  "note": "phase1 smoke"
+}</textarea>
+                </label>
+                <div class="button-row">
+                    <button id="jobs-create-btn" type="button">Job anlegen</button>
+                </div>
+            </section>
+
+            <section class="agent-section">
+                <h3>Jobs</h3>
+                <div id="jobs-list" class="agent-queue-list"></div>
+            </section>
+        </div>
+
+        <div class="agent-column agent-column-side">
+            <section class="agent-section">
+                <h3>Job-Details</h3>
+                <div id="jobs-detail" class="agent-inline-status">Noch kein Job ausgewählt.</div>
+                <div class="button-row">
+                    <button id="jobs-status-running" type="button">Als running</button>
+                    <button id="jobs-status-done" type="button">Als done</button>
+                    <button id="jobs-status-failed" type="button">Als failed</button>
+                    <button id="jobs-retry-btn" type="button">Retry</button>
+                    <button id="jobs-cancel-btn" type="button">Cancel</button>
+                </div>
+            </section>
+            <section class="agent-section">
+                <h3>Job-Events</h3>
+                <div id="jobs-events" class="ops-list-box"></div>
+            </section>
+            <section class="agent-section">
+                <h3>API-Ausgabe</h3>
+                <pre id="jobs-output" class="agent-json-box"></pre>
+            </section>
+        </div>
+    </div>
+</div>
+
+<script>
+(() => {
+  const state = { selectedJobId: null, jobs: [] };
+
+  const els = {
+    refreshBtn: document.getElementById('jobs-refresh-btn'),
+    claimBtn: document.getElementById('jobs-claim-btn'),
+    statusFilter: document.getElementById('jobs-filter-status'),
+    moduleFilter: document.getElementById('jobs-filter-module'),
+    typeFilter: document.getElementById('jobs-filter-type'),
+    health: document.getElementById('jobs-health'),
+    workerStatus: document.getElementById('jobs-worker-status'),
+    createType: document.getElementById('jobs-create-type'),
+    createModule: document.getElementById('jobs-create-module'),
+    createPriority: document.getElementById('jobs-create-priority'),
+    createRetries: document.getElementById('jobs-create-retries'),
+    createPayload: document.getElementById('jobs-create-payload'),
+    createBtn: document.getElementById('jobs-create-btn'),
+    list: document.getElementById('jobs-list'),
+    detail: document.getElementById('jobs-detail'),
+    events: document.getElementById('jobs-events'),
+    output: document.getElementById('jobs-output'),
+    workerStartBtn: document.getElementById('jobs-worker-start-btn'),
+    workerPauseBtn: document.getElementById('jobs-worker-pause-btn'),
+    workerResumeBtn: document.getElementById('jobs-worker-resume-btn'),
+    workerStopBtn: document.getElementById('jobs-worker-stop-btn'),
+    purgeStatus: document.getElementById('jobs-purge-status'),
+    purgeHours: document.getElementById('jobs-purge-hours'),
+    purgeLimit: document.getElementById('jobs-purge-limit'),
+    purgeBtn: document.getElementById('jobs-purge-btn'),
+    statusRunningBtn: document.getElementById('jobs-status-running'),
+    statusDoneBtn: document.getElementById('jobs-status-done'),
+    statusFailedBtn: document.getElementById('jobs-status-failed'),
+    retryBtn: document.getElementById('jobs-retry-btn'),
+    cancelBtn: document.getElementById('jobs-cancel-btn'),
+  };
+
+  function pretty(value) {
+    try { return JSON.stringify(value, null, 2); } catch { return String(value); }
+  }
+
+  async function api(url, options = {}) {
+    const response = await fetch(url, {
+      headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+      ...options,
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+    return data;
+  }
+
+  function setOutput(value) {
+    els.output.textContent = pretty(value);
+  }
+
+  function renderHealth(data) {
+    const rows = [
+      `ok=${data.ok}`,
+      `table=${data.table}`,
+      `rows=${data.rows}`,
+      `db=${data.db_path}`,
+    ];
+    els.health.textContent = rows.join(' | ');
+  }
+
+  function renderWorker(data) {
+    const worker = (data && data.worker) || {};
+    els.workerStatus.textContent = [
+      `running=${!!worker.running}`,
+      `paused=${!!worker.paused}`,
+      `current_job=${worker.current_job_id || '-'}`,
+      `type=${worker.current_job_type || '-'}`,
+      `detail=${worker.current_detail || '-'}`,
+      `processed=${worker.processed || 0}`,
+      `success=${worker.success || 0}`,
+      `failed=${worker.failed || 0}`,
+    ].join(' | ');
+  }
+
+  function renderDetail(job) {
+    if (!job) {
+      els.detail.textContent = 'Noch kein Job ausgewählt.';
+      els.events.textContent = '';
+      return;
+    }
+    els.detail.textContent = [
+      `job_id: ${job.job_id}`,
+      `type: ${job.job_type}`,
+      `module: ${job.module}`,
+      `status: ${job.status}`,
+      `priority: ${job.priority}`,
+      `progress: ${job.progress}`,
+      `retry_count/max: ${job.retry_count}/${job.max_retries}`,
+      `created_at: ${job.created_at || '-'}`,
+      `started_at: ${job.started_at || '-'}`,
+      `finished_at: ${job.finished_at || '-'}`,
+      `last_error: ${job.last_error || '-'}`,
+      '',
+      `payload: ${pretty(job.payload || {})}`,
+      '',
+      `result: ${pretty(job.result || {})}`,
+    ].join('\n');
+    loadEvents(job.job_id).catch((err) => { els.events.textContent = pretty({ ok: false, error: err.message }); });
+  }
+
+  function renderEvents(data) {
+    const items = (data && data.items) || [];
+    if (!items.length) {
+      els.events.innerHTML = '<div class="ops-list-item empty">Keine Events vorhanden.</div>';
+      return;
+    }
+    els.events.innerHTML = items.map((event) => `
+      <div class="ops-list-item">
+        <strong>${event.level || 'info'} | ${event.ts || '-'}</strong>
+        <span>${event.message || '-'}</span>
+        <span>${pretty(event.payload || {})}</span>
+      </div>
+    `).join('');
+  }
+
+  function badgeClass(status) {
+    return `status-pill status-${String(status || '').toLowerCase()}`;
+  }
+
+  function renderJobs(items) {
+    state.jobs = Array.isArray(items) ? items : [];
+    if (!state.jobs.length) {
+      els.list.innerHTML = '<div class="agent-inline-status">Keine Jobs gefunden.</div>';
+      renderDetail(null);
+      return;
+    }
+    els.list.innerHTML = state.jobs.map((job) => `
+      <button type="button" class="agent-queue-item ${state.selectedJobId === job.job_id ? 'selected' : ''}" data-job-id="${job.job_id}">
+        <span class="agent-queue-goal">${job.job_type} | ${job.module}</span>
+        <span class="${badgeClass(job.status)}">${job.status}</span>
+      </button>
+    `).join('');
+    [...els.list.querySelectorAll('[data-job-id]')].forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.selectedJobId = btn.getAttribute('data-job-id');
+        const job = state.jobs.find((item) => item.job_id === state.selectedJobId) || null;
+        renderJobs(state.jobs);
+        renderDetail(job);
+      });
+    });
+    const selected = state.jobs.find((item) => item.job_id === state.selectedJobId) || state.jobs[0] || null;
+    if (selected) {
+      state.selectedJobId = selected.job_id;
+      renderDetail(selected);
+    }
+  }
+
+  async function loadHealth() {
+    const data = await api('/api/jobs/health');
+    renderHealth(data);
+    return data;
+  }
+
+  async function loadJobs() {
+    const params = new URLSearchParams();
+    if (els.statusFilter.value) params.set('status', els.statusFilter.value);
+    if (els.moduleFilter.value.trim()) params.set('module', els.moduleFilter.value.trim());
+    if (els.typeFilter.value.trim()) params.set('job_type', els.typeFilter.value.trim());
+    params.set('limit', '100');
+    const data = await api(`/api/jobs?${params.toString()}`);
+    renderJobs(data.items || []);
+    setOutput(data);
+    return data;
+  }
+
+  async function createJob() {
+    let payload = {};
+    try {
+      payload = JSON.parse(els.createPayload.value || '{}');
+    } catch (error) {
+      setOutput({ ok: false, error: `payload json invalid: ${error.message}` });
+      return;
+    }
+    const data = await api('/api/jobs', {
+      method: 'POST',
+      body: JSON.stringify({
+        job_type: els.createType.value,
+        module: els.createModule.value,
+        priority: Number(els.createPriority.value || 50),
+        max_retries: Number(els.createRetries.value || 0),
+        payload,
+      }),
+    });
+    state.selectedJobId = data.job?.job_id || null;
+    setOutput(data);
+    await loadHealth();
+    await loadJobs();
+  }
+
+  async function loadWorker() {
+    const data = await api('/api/jobs/worker');
+    renderWorker(data);
+    return data;
+  }
+
+  async function loadEvents(jobId) {
+    const data = await api(`/api/jobs/${jobId}/events?limit=50`);
+    renderEvents(data);
+    return data;
+  }
+
+  async function claimNext() {
+    const data = await api('/api/jobs/claim_next', { method: 'POST' });
+    state.selectedJobId = data.job?.job_id || state.selectedJobId;
+    setOutput(data);
+    await loadHealth();
+    await loadJobs();
+  }
+
+  async function updateStatus(status) {
+    if (!state.selectedJobId) return;
+    const data = await api(`/api/jobs/${state.selectedJobId}/status`, {
+      method: 'POST',
+      body: JSON.stringify({ status, progress: status === 'done' ? 100 : undefined }),
+    });
+    setOutput(data);
+    await loadHealth();
+    await loadJobs();
+  }
+
+  async function retrySelected() {
+    if (!state.selectedJobId) return;
+    const data = await api(`/api/jobs/${state.selectedJobId}/retry`, { method: 'POST' });
+    setOutput(data);
+    await loadHealth();
+    await loadJobs();
+  }
+
+  async function cancelSelected() {
+    if (!state.selectedJobId) return;
+    const data = await api(`/api/jobs/${state.selectedJobId}/cancel`, { method: 'POST' });
+    setOutput(data);
+    await loadHealth();
+    await loadJobs();
+  }
+
+  async function workerAction(path) {
+    const data = await api(path, { method: 'POST', body: JSON.stringify({ actor: 'jobs-ui' }) });
+    setOutput(data);
+    await loadHealth();
+    await loadWorker();
+    await loadJobs();
+  }
+
+  async function purgeJobs() {
+    const statuses = String(els.purgeStatus.value || '').split(',').map((part) => part.trim()).filter(Boolean);
+    const data = await api('/api/jobs/purge', {
+      method: 'POST',
+      body: JSON.stringify({
+        statuses,
+        older_than_hours: Number(els.purgeHours.value || 24),
+        limit: Number(els.purgeLimit.value || 500),
+      }),
+    });
+    setOutput(data);
+    await loadHealth();
+    await loadJobs();
+  }
+
+  els.refreshBtn.addEventListener('click', () => { Promise.all([loadHealth(), loadWorker()]).then(loadJobs).catch((err) => setOutput({ ok: false, error: err.message })); });
+  els.claimBtn.addEventListener('click', () => { claimNext().catch((err) => setOutput({ ok: false, error: err.message })); });
+  els.workerStartBtn.addEventListener('click', () => { workerAction('/api/jobs/worker/start').catch((err) => setOutput({ ok: false, error: err.message })); });
+  els.workerPauseBtn.addEventListener('click', () => { workerAction('/api/jobs/worker/pause').catch((err) => setOutput({ ok: false, error: err.message })); });
+  els.workerResumeBtn.addEventListener('click', () => { workerAction('/api/jobs/worker/resume').catch((err) => setOutput({ ok: false, error: err.message })); });
+  els.workerStopBtn.addEventListener('click', () => { workerAction('/api/jobs/worker/stop').catch((err) => setOutput({ ok: false, error: err.message })); });
+  els.purgeBtn.addEventListener('click', () => { purgeJobs().catch((err) => setOutput({ ok: false, error: err.message })); });
+  els.createBtn.addEventListener('click', () => { createJob().catch((err) => setOutput({ ok: false, error: err.message })); });
+  els.statusRunningBtn.addEventListener('click', () => { updateStatus('running').catch((err) => setOutput({ ok: false, error: err.message })); });
+  els.statusDoneBtn.addEventListener('click', () => { updateStatus('done').catch((err) => setOutput({ ok: false, error: err.message })); });
+  els.statusFailedBtn.addEventListener('click', () => { updateStatus('failed').catch((err) => setOutput({ ok: false, error: err.message })); });
+  els.retryBtn.addEventListener('click', () => { retrySelected().catch((err) => setOutput({ ok: false, error: err.message })); });
+  els.cancelBtn.addEventListener('click', () => { cancelSelected().catch((err) => setOutput({ ok: false, error: err.message })); });
+  els.statusFilter.addEventListener('change', () => { loadJobs().catch((err) => setOutput({ ok: false, error: err.message })); });
+  els.moduleFilter.addEventListener('change', () => { loadJobs().catch((err) => setOutput({ ok: false, error: err.message })); });
+  els.typeFilter.addEventListener('change', () => { loadJobs().catch((err) => setOutput({ ok: false, error: err.message })); });
+
+  Promise.all([loadHealth(), loadWorker()]).then(loadJobs).catch((err) => setOutput({ ok: false, error: err.message }));
+})();
+</script>
+</body>
+</html>

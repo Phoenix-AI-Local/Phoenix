@@ -1,0 +1,950 @@
+<!doctype html>
+<html lang="de">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phoenix Sandbox Lab - Phoenix AI</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Fira+Code:wght@400;500&display=swap">
+    <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='agent.css') }}?v=11">
+    <link rel="stylesheet" href="{{ url_for('static', filename='sandbox.css') }}?v=11">
+</head>
+<body>
+    {% include 'topbar.html' %}
+
+    <div class="page-container" style="max-width: 1700px; padding: 20px 24px;">
+        <!-- PAGE HERO -->
+        <div class="page-hero">
+            <div class="page-hero-title">
+                <h1>🧪 Sandbox Lab & Execution Engine</h1>
+                <div class="page-hero-subtitle">Isolierte Code-Ausführung, Multi-Language Runner Test-Suite und Runtime Quellbewertung</div>
+                <div class="hero-badges-row" style="margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap;">
+                    <span class="badge badge-success"><span class="pulse-circle"></span> Sandbox: AKTIV</span>
+                    <span class="badge badge-info">Multi-Runtime Isolated</span>
+                    <span class="badge badge-purple">WSL + Native</span>
+                </div>
+            </div>
+            <div id="status" class="badge badge-info" style="font-size: 0.85rem; padding: 8px 14px;">Bereit.</div>
+        </div>
+
+    <main class="grid">
+        <section class="card">
+            <h2>Steuerung</h2>
+            <div class="row">
+                <label for="language">Sprache</label>
+                <select id="language">
+                    <option value="python" selected>Python</option>
+                    <option value="javascript">JavaScript</option>
+                    <option value="typescript">TypeScript</option>
+                </select>
+            </div>
+            <div class="row">
+                <label for="topic">Topic</label>
+                <input id="topic" type="text" value="python" placeholder="python | programming">
+            </div>
+            <div class="row">
+                <label for="limit">Limit pro Lauf</label>
+                <select id="limit">
+                    <option value="20">20</option>
+                    <option value="50">50</option>
+                    <option value="100" selected>100</option>
+                    <option value="250">250</option>
+                    <option value="500">500</option>
+                </select>
+            </div>
+            <div class="row">
+                <label for="timeout">Timeout pro Test (s)</label>
+                <select id="timeout">
+                    <option value="5">5</option>
+                    <option value="8" selected>8</option>
+                    <option value="12">12</option>
+                    <option value="20">20</option>
+                </select>
+            </div>
+            <div class="row">
+                <label for="runner-mode">Runner</label>
+                <select id="runner-mode">
+                    <option value="native" selected>native</option>
+                    <option value="wsl">wsl (Windows)</option>
+                </select>
+            </div>
+            <div class="row">
+                <label for="cpu-limit">CPU Limit (s)</label>
+                <select id="cpu-limit">
+                    <option value="3">3</option>
+                    <option value="6" selected>6</option>
+                    <option value="10">10</option>
+                    <option value="20">20</option>
+                </select>
+            </div>
+            <div class="row">
+                <label for="memory-limit">RAM Limit (MB)</label>
+                <select id="memory-limit">
+                    <option value="256">256</option>
+                    <option value="512" selected>512</option>
+                    <option value="1024">1024</option>
+                    <option value="2048">2048</option>
+                </select>
+            </div>
+            <div class="row">
+                <label for="topic-mode">Batch Topic-Mode</label>
+                <select id="topic-mode">
+                    <option value="language" selected>Sprache als Topic (python/js/ts)</option>
+                    <option value="programming">Globales Topic "programming"</option>
+                </select>
+            </div>
+            <div class="row inline">
+                <label class="inline-opt">
+                    <input id="dry-run" type="checkbox">
+                    Dry-Run (keine Trust-Änderung)
+                </label>
+                <label class="inline-opt">
+                    Reset Floor
+                    <select id="reset-floor">
+                        <option value="0.40">0.40</option>
+                        <option value="0.50" selected>0.50</option>
+                        <option value="0.60">0.60</option>
+                    </select>
+                </label>
+                <label class="inline-opt">
+                    <input id="reset-clear-runs" type="checkbox" checked>
+                    Eval-Runs löschen
+                </label>
+                <label class="inline-opt">
+                    <input id="auto-refresh" type="checkbox" checked>
+                    Auto-Refresh
+                </label>
+                <select id="refresh-interval">
+                    <option value="3000" selected>3s</option>
+                    <option value="5000">5s</option>
+                    <option value="10000">10s</option>
+                </select>
+            </div>
+            <div class="row inline">
+                <label class="inline-opt">
+                    Tool-Check Scope
+                    <select id="tooling-scope">
+                        <option value="current" selected>Aktuelle Sprache</option>
+                        <option value="all">Alle Sprachen</option>
+                    </select>
+                </label>
+                <label class="inline-opt">
+                    Install Timeout
+                    <select id="tool-install-timeout">
+                        <option value="900">15 min / Tool</option>
+                        <option value="1800" selected>30 min / Tool</option>
+                        <option value="3600">60 min / Tool</option>
+                    </select>
+                </label>
+                <button id="tooling-check-btn" type="button" class="secondary">Tools prüfen</button>
+                <button id="tooling-install-btn" type="button">Fehlende installieren</button>
+            </div>
+            <p class="hint">Hinweis: Pro Sprache werden lokale Tools gebraucht (z. B. <code>node</code>, <code>tsc</code>, <code>go</code>, <code>rustc</code>, <code>javac</code>).</p>
+        </section>
+
+        <section class="card">
+            <h2>Antwort</h2>
+            <pre id="output" class="raw"></pre>
+        </section>
+    </main>
+
+    <section class="card wide">
+        <h2>Tooling / Runtime</h2>
+        <div id="tooling-meta" class="batch-meta">Noch nicht geprüft.</div>
+        <div class="progress-wrap">
+            <div class="progress-bar-outer">
+                <div id="tooling-progress-bar" class="progress-bar-inner" style="width:0%"></div>
+            </div>
+            <div id="tooling-progress-text" class="progress-text">0%</div>
+        </div>
+        <table>
+            <thead>
+                <tr>
+                    <th>Tool</th>
+                    <th>Status</th>
+                    <th>Pfad</th>
+                    <th>Größe</th>
+                    <th>Install</th>
+                    <th>Hinweis</th>
+                </tr>
+            </thead>
+            <tbody id="tooling-rows"></tbody>
+        </table>
+    </section>
+
+    <section class="card wide">
+        <h2>Runner Readiness (Native vs WSL)</h2>
+        <div id="runner-readiness-meta" class="batch-meta">Noch nicht geprüft.</div>
+        <div class="actions">
+            <button id="runner-readiness-refresh-btn" type="button" class="secondary">Runner prüfen</button>
+            <button id="runner-install-plan-btn" type="button">Install-Plan (Win/Linux)</button>
+            <button id="runner-wsl-plan-btn" type="button">WSL Install-Plan</button>
+        </div>
+        <pre id="runner-readiness-output" class="raw short"></pre>
+        <table>
+            <thead>
+                <tr>
+                    <th>Sprache</th>
+                    <th>Native</th>
+                    <th>WSL</th>
+                    <th>Missing Native</th>
+                    <th>Missing WSL</th>
+                </tr>
+            </thead>
+            <tbody id="runner-readiness-rows"></tbody>
+        </table>
+    </section>
+
+    <section class="card wide">
+        <h2>Batch-Progress</h2>
+        <div id="batch-meta" class="batch-meta">Kein aktiver Job.</div>
+        <pre id="batch-output" class="raw short"></pre>
+    </section>
+
+    <section class="card wide">
+        <h2>Summary (pro Sprache)</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Sprache</th>
+                    <th>Runs</th>
+                    <th>Pass</th>
+                    <th>Ø Delta</th>
+                    <th>Err Mix (last)</th>
+                    <th>Last Run</th>
+                </tr>
+            </thead>
+            <tbody id="summary-rows"></tbody>
+        </table>
+    </section>
+
+    <section class="card wide">
+        <h2>Letzte Sandbox-Runs</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Item</th>
+                    <th>Sprache</th>
+                    <th>Engine</th>
+                    <th>Passed</th>
+                    <th>ErrClass</th>
+                    <th>Infra</th>
+                    <th>Delta</th>
+                    <th>Title</th>
+                    <th>Zeit</th>
+                </tr>
+            </thead>
+            <tbody id="run-rows"></tbody>
+        </table>
+    </section>
+
+    <section class="card wide">
+        <h2>Trust-Historie</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Item</th>
+                    <th>Alt</th>
+                    <th>Neu</th>
+                    <th>Reason</th>
+                    <th>Title</th>
+                    <th>Zeit</th>
+                </tr>
+            </thead>
+            <tbody id="trust-rows"></tbody>
+        </table>
+    </section>
+    </div>
+
+    <script>
+        const statusBox = document.getElementById("status");
+        const output = document.getElementById("output");
+        const summaryRows = document.getElementById("summary-rows");
+        const runRows = document.getElementById("run-rows");
+        const trustRows = document.getElementById("trust-rows");
+        const language = document.getElementById("language");
+        const topic = document.getElementById("topic");
+        const limit = document.getElementById("limit");
+        const timeout = document.getElementById("timeout");
+        const runnerMode = document.getElementById("runner-mode");
+        const cpuLimit = document.getElementById("cpu-limit");
+        const memoryLimit = document.getElementById("memory-limit");
+        const dryRun = document.getElementById("dry-run");
+        const resetFloor = document.getElementById("reset-floor");
+        const resetClearRuns = document.getElementById("reset-clear-runs");
+        const topicMode = document.getElementById("topic-mode");
+        const autoRefresh = document.getElementById("auto-refresh");
+        const refreshInterval = document.getElementById("refresh-interval");
+        const batchMeta = document.getElementById("batch-meta");
+        const batchOutput = document.getElementById("batch-output");
+        const toolingScope = document.getElementById("tooling-scope");
+        const toolInstallTimeout = document.getElementById("tool-install-timeout");
+        const toolingMeta = document.getElementById("tooling-meta");
+        const toolingRows = document.getElementById("tooling-rows");
+        const toolingProgressBar = document.getElementById("tooling-progress-bar");
+        const toolingProgressText = document.getElementById("tooling-progress-text");
+        const runnerReadinessMeta = document.getElementById("runner-readiness-meta");
+        const runnerReadinessRows = document.getElementById("runner-readiness-rows");
+        const runnerReadinessOutput = document.getElementById("runner-readiness-output");
+        let timer = null;
+        let inFlight = false;
+        let activeBatchJobId = "";
+        let batchPollTimer = null;
+        let supportedLangSet = new Set();
+        let activeToolInstallJobId = "";
+        let toolingPollTimer = null;
+        let lastToolingStatus = null;
+
+        function setStatus(text, isError = false) {
+            statusBox.textContent = text;
+            statusBox.className = isError ? "status error" : "status";
+        }
+
+        function pretty(v) {
+            return JSON.stringify(v, null, 2);
+        }
+
+        function esc(v) {
+            return String(v == null ? "" : v)
+                .replaceAll("&", "&amp;")
+                .replaceAll("<", "&lt;")
+                .replaceAll(">", "&gt;");
+        }
+
+        function getScopedLanguages() {
+            if ((toolingScope.value || "current") === "all") {
+                return Array.from(supportedLangSet);
+            }
+            return [(language.value || "python").trim().toLowerCase()];
+        }
+
+        function setToolingProgress(percent) {
+            const safe = Math.max(0, Math.min(100, Number(percent || 0)));
+            toolingProgressBar.style.width = safe + "%";
+            toolingProgressText.textContent = safe.toFixed(0) + "%";
+        }
+
+        function renderToolingStatus(data) {
+            lastToolingStatus = data;
+            const missingCount = Number(data.missing_tools_count || 0);
+            const totalSize = Number(data.missing_tools_total_size_mb || 0);
+            const langs = (data.languages || []).join(", ");
+            toolingMeta.textContent =
+                `Scope: ${langs || "-"} | Missing: ${missingCount} | Download ~${totalSize} MB`;
+            if (!activeToolInstallJobId) {
+                setToolingProgress(data.all_ready ? 100 : 0);
+            }
+            toolingRows.innerHTML = "";
+            for (const tool of (data.tools || [])) {
+                const tr = document.createElement("tr");
+                const ok = !!tool.ok;
+                tr.innerHTML = `
+                    <td>${esc(tool.name || tool.tool_id)}</td>
+                    <td>${ok ? "<span class='ok'>installed</span>" : "<span class='bad'>missing</span>"}</td>
+                    <td>${esc(tool.path || "-")}</td>
+                    <td>${Number(tool.size_mb || 0)} MB</td>
+                    <td>${tool.has_auto_install ? "auto" : "manual"}</td>
+                    <td class="title">${esc(tool.manual_hint || "-")}</td>
+                `;
+                toolingRows.appendChild(tr);
+            }
+        }
+
+        function renderToolInstallJob(job) {
+            if (!job || typeof job !== "object") return;
+            const prog = job.progress || {};
+            setToolingProgress(Number(prog.percent || 0));
+            const current = String(job.current_tool || "-");
+            const done = Number(prog.done || 0);
+            const total = Number(prog.total || 0);
+            toolingMeta.textContent =
+                `Install-Job ${job.job_id || "-"} | status=${job.status || "-"} | progress=${done}/${total} | current=${current} | installed=${Number(job.installed_count || 0)} | failed=${Number(job.failed_count || 0)}`;
+            toolingRows.innerHTML = "";
+            for (const tool of (job.tools || [])) {
+                const status = String(tool.status || "queued");
+                const ok = !!tool.ok;
+                const tr = document.createElement("tr");
+                tr.innerHTML = `
+                    <td>${esc(tool.name || tool.tool_id)}</td>
+                    <td>${ok ? "<span class='ok'>" + esc(status) + "</span>" : "<span class='bad'>" + esc(status) + "</span>"}</td>
+                    <td>${esc(tool.path || "-")}</td>
+                    <td>${Number(tool.size_mb || 0)} MB</td>
+                    <td>${esc(tool.method || (tool.has_auto_install ? "auto" : "manual"))}</td>
+                    <td class="title">${esc(tool.error || tool.manual_hint || "-")}</td>
+                `;
+                toolingRows.appendChild(tr);
+            }
+        }
+
+        async function checkToolingStatus() {
+            const langs = getScopedLanguages();
+            const data = await api("/api/knowledge/programming/sandbox/tooling_status", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ languages: langs }),
+            });
+            renderToolingStatus(data);
+            return data;
+        }
+
+        function renderRunnerReadiness(data) {
+            const platformName = String(data.platform || "-");
+            const wslAvailable = !!data.wsl_available;
+            runnerReadinessMeta.textContent =
+                `Platform: ${platformName} | WSL available: ${wslAvailable ? "yes" : "no"} | Languages: ${Number(data.count || 0)}`;
+            runnerReadinessRows.innerHTML = "";
+            for (const it of (data.items || [])) {
+                const nativeOk = !!it.native_ok;
+                const wslOk = !!it.wsl_ok;
+                const tr = document.createElement("tr");
+                tr.innerHTML = `
+                    <td>${esc(it.language || "-")}</td>
+                    <td>${nativeOk ? "<span class='ok'>ok</span>" : "<span class='bad'>missing</span>"}</td>
+                    <td>${wslOk ? "<span class='ok'>ok</span>" : "<span class='bad'>missing</span>"}</td>
+                    <td class="title">${esc((it.native_missing || []).join(", ") || "-")}</td>
+                    <td class="title">${esc((it.wsl_missing || []).join(", ") || "-")}</td>
+                `;
+                runnerReadinessRows.appendChild(tr);
+            }
+        }
+
+        async function checkRunnerReadiness() {
+            const langs = getScopedLanguages();
+            const data = await api("/api/knowledge/programming/sandbox/runner_readiness", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ languages: langs }),
+            });
+            renderRunnerReadiness(data);
+            runnerReadinessOutput.textContent = pretty(data);
+            return data;
+        }
+
+        async function loadWslInstallPlan() {
+            const langs = getScopedLanguages();
+            const data = await api("/api/knowledge/programming/sandbox/wsl_install_plan", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ languages: langs }),
+            });
+            runnerReadinessOutput.textContent = pretty(data);
+            return data;
+        }
+
+        async function loadCrossPlatformInstallPlan() {
+            const langs = getScopedLanguages();
+            const data = await api("/api/knowledge/programming/sandbox/install_plan", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ languages: langs }),
+            });
+            runnerReadinessOutput.textContent = pretty(data);
+            return data;
+        }
+
+        function stopToolInstallPolling() {
+            if (toolingPollTimer) {
+                clearInterval(toolingPollTimer);
+                toolingPollTimer = null;
+            }
+        }
+
+        async function pollToolInstallJobOnce() {
+            if (!activeToolInstallJobId) return false;
+            const data = await api("/api/knowledge/programming/sandbox/tooling_install_status?job_id=" + encodeURIComponent(activeToolInstallJobId));
+            const job = data.job || {};
+            renderToolInstallJob(job);
+            if (String(job.status || "") === "done") {
+                await checkToolingStatus();
+                setStatus(`Tool-Installation fertig: installed=${Number(job.installed_count || 0)} failed=${Number(job.failed_count || 0)}`);
+                return true;
+            }
+            return false;
+        }
+
+        function startToolInstallPolling() {
+            stopToolInstallPolling();
+            toolingPollTimer = setInterval(async () => {
+                try {
+                    const done = await pollToolInstallJobOnce();
+                    if (done) stopToolInstallPolling();
+                } catch (e) {
+                    setStatus("Tool-Install Polling Fehler: " + e.message, true);
+                }
+            }, 1500);
+        }
+
+        async function startToolInstall() {
+            const langs = getScopedLanguages();
+            const timeoutS = Number(toolInstallTimeout.value || "1800");
+            const data = await api("/api/knowledge/programming/sandbox/tooling_install_start", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ languages: langs, timeout_s: timeoutS }),
+            });
+            activeToolInstallJobId = String(data.job_id || "");
+            renderToolInstallJob(data.job || {});
+            if ((data.job || {}).status !== "done") {
+                startToolInstallPolling();
+                setStatus(`Tool-Installation gestartet: ${activeToolInstallJobId}`);
+            } else {
+                setStatus("Keine fehlenden Tools. Alles bereits installiert.");
+            }
+            return data;
+        }
+
+        async function api(url, options) {
+            const res = await fetch(url, options);
+            const ct = (res.headers.get("content-type") || "").toLowerCase();
+            if (!ct.includes("application/json")) {
+                const raw = await res.text();
+                throw new Error("Kein JSON vom Server: " + raw.slice(0, 120));
+            }
+            const data = await res.json();
+            if (!res.ok || !data.ok) {
+                throw new Error(data.error || ("HTTP " + res.status));
+            }
+            return data;
+        }
+
+        function renderSummary(items) {
+            summaryRows.innerHTML = "";
+            for (const it of (items || [])) {
+                const mix = it.failure_mix || {};
+                const mixTxt = Object.keys(mix).length
+                    ? Object.entries(mix).map(([k, v]) => `${k}:${v}`).join(", ")
+                    : "-";
+                const tr = document.createElement("tr");
+                tr.innerHTML = `
+                    <td>${esc(it.language)}</td>
+                    <td>${Number(it.runs || 0)}</td>
+                    <td>${(Number(it.pass_rate || 0) * 100).toFixed(1)}%</td>
+                    <td>${Number(it.avg_delta || 0).toFixed(3)}</td>
+                    <td class="title">${esc(mixTxt)}</td>
+                    <td>${esc(it.last_run_at || "-")}</td>
+                `;
+                summaryRows.appendChild(tr);
+            }
+        }
+
+        function renderRuns(items) {
+            runRows.innerHTML = "";
+            for (const it of (items || [])) {
+                const tr = document.createElement("tr");
+                const errCls = String(it.failure_class || ((it.details || {}).failure_class) || (it.passed ? "none" : "unknown"));
+                const infra = !!((it.details || {}).infra_error);
+                tr.innerHTML = `
+                    <td>${Number(it.id || 0)}</td>
+                    <td>${Number(it.item_id || 0)}</td>
+                    <td>${esc(it.language || "-")}</td>
+                    <td>${esc(it.engine || "-")}</td>
+                    <td>${it.passed ? "<span class='ok'>yes</span>" : "<span class='bad'>no</span>"}</td>
+                    <td>${esc(errCls)}</td>
+                    <td>${infra ? "<span class='bad'>infra</span>" : "<span class='ok'>no</span>"}</td>
+                    <td>${Number(it.delta || 0).toFixed(3)}</td>
+                    <td class="title">${esc(it.title || "-")}</td>
+                    <td>${esc(it.created_at || "-")}</td>
+                `;
+                runRows.appendChild(tr);
+            }
+        }
+
+        function renderTrust(items) {
+            trustRows.innerHTML = "";
+            for (const it of (items || [])) {
+                const tr = document.createElement("tr");
+                tr.innerHTML = `
+                    <td>${Number(it.id || 0)}</td>
+                    <td>${Number(it.item_id || 0)}</td>
+                    <td>${Number(it.old_trust || 0).toFixed(3)} (${esc(it.old_status || "raw")})</td>
+                    <td>${Number(it.new_trust || 0).toFixed(3)} (${esc(it.new_status || "raw")})</td>
+                    <td>${esc(it.reason || "-")}</td>
+                    <td class="title">${esc(it.title || "-")}</td>
+                    <td>${esc(it.created_at || "-")}</td>
+                `;
+                trustRows.appendChild(tr);
+            }
+        }
+
+        async function refreshTables() {
+            if (inFlight) return;
+            inFlight = true;
+            try {
+                const [summary, runs, trust] = await Promise.all([
+                    api("/api/knowledge/programming/sandbox/summary?limit=30"),
+                    api("/api/knowledge/programming/sandbox/runs?limit=150"),
+                    api("/api/knowledge/programming/sandbox/trust_history?limit=150"),
+                ]);
+                renderSummary(summary.items || []);
+                renderRuns(runs.items || []);
+                renderTrust(trust.items || []);
+            } finally {
+                inFlight = false;
+            }
+        }
+
+        async function loadSupportedLanguages() {
+            const data = await api("/api/knowledge/programming/sandbox/supported_languages");
+            const langs = data.languages || [];
+            supportedLangSet = new Set(langs.map(v => String(v || "").trim().toLowerCase()).filter(Boolean));
+            const current = (language.value || "python").trim().toLowerCase();
+            language.innerHTML = "";
+            for (const lang of langs) {
+                const opt = document.createElement("option");
+                opt.value = lang;
+                opt.textContent = lang;
+                if (lang === current) opt.selected = true;
+                language.appendChild(opt);
+            }
+            if (!langs.includes(current) && langs.length > 0) {
+                language.value = langs[0];
+            }
+            const curTopic = (topic.value || "").trim().toLowerCase();
+            const known = new Set(["", "programming", ...Array.from(supportedLangSet)]);
+            if (known.has(curTopic)) {
+                topic.value = language.value || "python";
+            }
+        }
+
+        async function runSuiteOnly() {
+            setStatus("Language-Suite läuft...");
+            const data = await api("/api/knowledge/programming/sandbox_run", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    language: language.value,
+                    timeout_s: Number(timeout.value || "8"),
+                    runner_mode: (runnerMode.value || "native"),
+                    cpu_limit_s: Number(cpuLimit.value || "6"),
+                    memory_limit_mb: Number(memoryLimit.value || "512")
+                })
+            });
+            output.textContent = pretty(data);
+            const iso = String(data.isolation_mode || "n/a");
+            const pfc = String(data.primary_failure_class || "none");
+            const infra = Number(data.infra_errors || 0);
+            setStatus(`Suite fertig: ${data.language} (${data.passed}/${data.total}) | isolation=${iso} | primary=${pfc} | infra=${infra}`);
+        }
+
+        async function runSourceEval() {
+            setStatus("Quellen-Eval läuft...");
+            const data = await api("/api/knowledge/programming/sandbox_evaluate_sources", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    language: language.value,
+                    topic: (topic.value || "").trim() || language.value,
+                    limit: Number(limit.value || "100"),
+                    timeout_s: Number(timeout.value || "8"),
+                    runner_mode: (runnerMode.value || "native"),
+                    cpu_limit_s: Number(cpuLimit.value || "6"),
+                    memory_limit_mb: Number(memoryLimit.value || "512"),
+                    dry_run: !!dryRun.checked
+                })
+            });
+            output.textContent = pretty(data);
+            await refreshTables();
+            const suite = data.suite || {};
+            const cls = suite.failure_classes ? JSON.stringify(suite.failure_classes) : "{}";
+            const pfc = String(suite.primary_failure_class || "none");
+            const infra = Number(suite.infra_errors || 0);
+            setStatus(`Eval fertig: updated=${Number(data.updated || 0)} / count=${Number(data.count || 0)} | primary=${pfc} | infra=${infra} | suite_failures=${cls}`);
+        }
+
+        async function runAllEval() {
+            setStatus("Batch-Eval gestartet...");
+            const data = await api("/api/knowledge/programming/sandbox_evaluate_all_async_start", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    topic_mode: topicMode.value,
+                    limit_per_language: Number(limit.value || "100"),
+                    timeout_s: Number(timeout.value || "8"),
+                    runner_mode: (runnerMode.value || "native"),
+                    cpu_limit_s: Number(cpuLimit.value || "6"),
+                    memory_limit_mb: Number(memoryLimit.value || "512"),
+                    dry_run: !!dryRun.checked
+                })
+            });
+            activeBatchJobId = String(data.job_id || "");
+            output.textContent = pretty(data);
+            renderBatchJob(data.job || null);
+            startBatchPolling();
+            setStatus(`Batch-Job gestartet: ${activeBatchJobId}`);
+        }
+
+        async function resetLanguageTrust() {
+            const lang = (language.value || "").trim().toLowerCase();
+            if (!lang) throw new Error("Sprache fehlt");
+            const floor = Number(resetFloor.value || "0.5");
+            const clearRuns = !!resetClearRuns.checked;
+            const ok = window.confirm(
+                `Trust für Sprache '${lang}' zurücksetzen?\n\nfloor=${floor.toFixed(2)}\nclear_eval_runs=${clearRuns ? "ja" : "nein"}`
+            );
+            if (!ok) {
+                setStatus("Reset abgebrochen.");
+                return;
+            }
+            setStatus(`Reset läuft: ${lang} ...`);
+            const data = await api("/api/knowledge/programming/sandbox/reset_language", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    language: lang,
+                    floor: floor,
+                    clear_eval_runs: clearRuns
+                })
+            });
+            output.textContent = pretty(data);
+            await refreshTables();
+            setStatus(`Reset fertig: ${lang} | updated=${Number(data.updated || 0)} | cleared_runs=${Number(data.cleared_eval_runs || 0)}`);
+        }
+
+        function renderBatchJob(job) {
+            if (!job || typeof job !== "object") {
+                batchMeta.textContent = "Kein aktiver Job.";
+                batchOutput.textContent = "";
+                return;
+            }
+            const done = Number(job.done_count || 0);
+            const total = Number(job.total_count || 0);
+            const pct = total > 0 ? ((done / total) * 100).toFixed(1) : "0.0";
+            const status = String(job.status || "unknown");
+            const cur = String(job.current_language || "-");
+            const upd = Number(job.total_updated || 0);
+            const items = Number(job.total_items || 0);
+            const err = Array.isArray(job.errors) ? job.errors.length : 0;
+            batchMeta.textContent =
+                `job=${job.job_id || "-"} | status=${status} | progress=${done}/${total} (${pct}%) | current=${cur} | updated=${upd} | items=${items} | errors=${err}`;
+            batchOutput.textContent = pretty({
+                job_id: job.job_id,
+                status: status,
+                progress: { done: done, total: total, percent: Number(pct) },
+                current_language: cur,
+                total_updated: upd,
+                total_items: items,
+                errors: job.errors || [],
+                started_at: job.started_at,
+                finished_at: job.finished_at
+            });
+        }
+
+        async function pollBatchJobOnce() {
+            if (!activeBatchJobId) return false;
+            const data = await api("/api/knowledge/programming/sandbox_evaluate_all_async_status?job_id=" + encodeURIComponent(activeBatchJobId));
+            const job = data.job || {};
+            renderBatchJob(job);
+            output.textContent = pretty(data);
+            if (String(job.status || "") === "done") {
+                await refreshTables();
+                setStatus(`Batch fertig: updated=${Number(job.total_updated || 0)} / items=${Number(job.total_items || 0)}`);
+                return true;
+            }
+            return false;
+        }
+
+        function stopBatchPolling() {
+            if (batchPollTimer) {
+                clearInterval(batchPollTimer);
+                batchPollTimer = null;
+            }
+        }
+
+        function startBatchPolling() {
+            stopBatchPolling();
+            batchPollTimer = setInterval(async () => {
+                try {
+                    const done = await pollBatchJobOnce();
+                    if (done) stopBatchPolling();
+                } catch (e) {
+                    setStatus("Batch-Polling Fehler: " + e.message, true);
+                }
+            }, 1200);
+        }
+
+        function stopTimer() {
+            if (timer) {
+                clearInterval(timer);
+                timer = null;
+            }
+        }
+
+        function startTimer() {
+            stopTimer();
+            if (!autoRefresh.checked) return;
+            timer = setInterval(async () => {
+                try {
+                    await refreshTables();
+                } catch (e) {
+                    setStatus("Auto-Refresh Fehler: " + e.message, true);
+                }
+            }, Number(refreshInterval.value || "3000"));
+        }
+
+        language.addEventListener("change", () => {
+            const cur = (topic.value || "").trim().toLowerCase();
+            const known = new Set(["", "programming", ...Array.from(supportedLangSet)]);
+            if (known.has(cur)) {
+                topic.value = language.value;
+            }
+            if ((toolingScope.value || "current") === "current" && !activeToolInstallJobId) {
+                checkToolingStatus().catch(() => {});
+            }
+            checkRunnerReadiness().catch(() => {});
+        });
+
+        toolingScope.addEventListener("change", () => {
+            if (!activeToolInstallJobId) {
+                checkToolingStatus().catch(() => {});
+            }
+            checkRunnerReadiness().catch(() => {});
+        });
+
+        document.getElementById("run-suite-btn").addEventListener("click", async () => {
+            try {
+                await runSuiteOnly();
+            } catch (e) {
+                setStatus("Suite Fehler: " + e.message, true);
+            }
+        });
+
+        document.getElementById("eval-sources-btn").addEventListener("click", async () => {
+            try {
+                await runSourceEval();
+            } catch (e) {
+                setStatus("Eval Fehler: " + e.message, true);
+            }
+        });
+
+        document.getElementById("eval-all-btn").addEventListener("click", async () => {
+            try {
+                await runAllEval();
+            } catch (e) {
+                setStatus("Batch Fehler: " + e.message, true);
+            }
+        });
+
+        document.getElementById("reset-language-btn").addEventListener("click", async () => {
+            try {
+                await resetLanguageTrust();
+            } catch (e) {
+                setStatus("Reset Fehler: " + e.message, true);
+            }
+        });
+
+        document.getElementById("refresh-btn").addEventListener("click", async () => {
+            try {
+                await refreshTables();
+                if (!activeToolInstallJobId) {
+                    await checkToolingStatus();
+                    await checkRunnerReadiness();
+                }
+                if (activeBatchJobId) {
+                    try {
+                        await pollBatchJobOnce();
+                    } catch (e) {
+                        // ignore secondary error
+                    }
+                }
+                setStatus("Verlauf aktualisiert.");
+            } catch (e) {
+                setStatus("Refresh Fehler: " + e.message, true);
+            }
+        });
+
+        document.getElementById("tooling-check-btn").addEventListener("click", async () => {
+            try {
+                await checkToolingStatus();
+                setStatus("Tooling-Status aktualisiert.");
+            } catch (e) {
+                setStatus("Tooling-Check Fehler: " + e.message, true);
+            }
+        });
+
+        document.getElementById("tooling-install-btn").addEventListener("click", async () => {
+            try {
+                const current = lastToolingStatus || await checkToolingStatus();
+                const missing = Number(current.missing_tools_count || 0);
+                if (missing <= 0) {
+                    setStatus("Keine fehlenden Tools.");
+                    return;
+                }
+                const approx = Number(current.missing_tools_total_size_mb || 0);
+                const ok = window.confirm(
+                    `Fehlende Tools installieren?\n\n` +
+                    `Sprachen: ${(current.languages || []).join(", ")}\n` +
+                    `Fehlend: ${missing}\n` +
+                    `Download ca.: ${approx} MB\n\n` +
+                    `Hinweis: Je nach Tool sind Admin-Rechte nötig.`
+                );
+                if (!ok) {
+                    setStatus("Tool-Installation abgebrochen.");
+                    return;
+                }
+                await startToolInstall();
+            } catch (e) {
+                setStatus("Tool-Installation Fehler: " + e.message, true);
+            }
+        });
+
+        document.getElementById("runner-readiness-refresh-btn").addEventListener("click", async () => {
+            try {
+                await checkRunnerReadiness();
+                setStatus("Runner-Readiness aktualisiert.");
+            } catch (e) {
+                setStatus("Runner-Readiness Fehler: " + e.message, true);
+            }
+        });
+
+        document.getElementById("runner-install-plan-btn").addEventListener("click", async () => {
+            try {
+                await loadCrossPlatformInstallPlan();
+                setStatus("Install-Plan (Windows/Linux) geladen.");
+            } catch (e) {
+                setStatus("Install-Plan Fehler: " + e.message, true);
+            }
+        });
+
+        document.getElementById("runner-wsl-plan-btn").addEventListener("click", async () => {
+            try {
+                const data = await loadWslInstallPlan();
+                const cmd = String(data.install_command || "");
+                if (cmd) {
+                    setStatus("WSL Install-Plan geladen. Befehl steht im Output.");
+                } else {
+                    setStatus("WSL Install-Plan geladen (nichts zu installieren).");
+                }
+            } catch (e) {
+                setStatus("WSL Install-Plan Fehler: " + e.message, true);
+            }
+        });
+
+        autoRefresh.addEventListener("change", startTimer);
+        refreshInterval.addEventListener("change", startTimer);
+
+        (async () => {
+            try {
+                await loadSupportedLanguages();
+                await checkToolingStatus();
+                await checkRunnerReadiness();
+                const jobs = await api("/api/knowledge/programming/sandbox_evaluate_all_async_jobs?limit=1");
+                const latest = (jobs.items || [])[0] || null;
+                if (latest && String(latest.status || "") !== "done") {
+                    activeBatchJobId = String(latest.job_id || "");
+                    renderBatchJob(latest);
+                    startBatchPolling();
+                } else {
+                    renderBatchJob(latest);
+                }
+                await refreshTables();
+                startTimer();
+                setStatus("Sandbox Lab bereit.");
+            } catch (e) {
+                setStatus("Initiales Laden fehlgeschlagen: " + e.message, true);
+            }
+        })();
+    </script>
+</body>
+</html>

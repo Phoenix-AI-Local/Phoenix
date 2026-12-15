@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phoenix AI – Gehirn & Memory Graph</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        html, body {
+            width: 100%; height: 100%; overflow: hidden;
+            background: radial-gradient(circle at 50% 45%, #0a1424 0%, #030712 75%);
+            color: #e2e8f0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+        }
+        .top-bar {
+            position: fixed; top: 14px; left: 16px; right: 16px; z-index: 20;
+            display: flex; align-items: center; justify-content: space-between; gap: 12px;
+            padding: 10px 16px; border-radius: 16px;
+            background: rgba(10, 18, 32, 0.78);
+            border: 1px solid rgba(56, 189, 248, 0.22);
+            backdrop-filter: blur(14px);
+        }
+        .brand-group { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+        .nav-pill {
+            text-decoration: none; color: #cbd5e1; font-size: 0.82rem; font-weight: 600;
+            padding: 6px 12px; border-radius: 999px;
+            background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.09);
+            transition: all 0.2s;
+        }
+        .nav-pill:hover { background: rgba(56, 189, 248, 0.16); color: #fff; border-color: rgba(56, 189, 248, 0.4); }
+        .nav-pill.active { background: rgba(56, 189, 248, 0.22); color: #38bdf8; border-color: rgba(56, 189, 248, 0.55); }
+        .stats-line { font-size: 0.78rem; color: #94a3b8; letter-spacing: 0.02em; }
+        .controls-group { display: flex; align-items: center; gap: 8px; }
+        .search-input {
+            background: rgba(15, 23, 42, 0.85); color: #f8fafc;
+            border: 1px solid rgba(148, 163, 184, 0.28); border-radius: 999px;
+            padding: 6px 14px; font-size: 0.82rem; width: 210px; outline: none;
+        }
+        .search-input:focus { border-color: #38bdf8; box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2); }
+        .btn-pill {
+            background: rgba(56, 189, 248, 0.16); color: #38bdf8;
+            border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 999px;
+            padding: 6px 12px; font-size: 0.8rem; font-weight: 600; cursor: pointer;
+        }
+        .btn-pill:hover { background: rgba(56, 189, 248, 0.28); color: #fff; }
+
+        .filter-bar {
+            position: fixed; bottom: 16px; left: 16px; z-index: 20;
+            display: flex; gap: 8px; flex-wrap: wrap;
+        }
+        .chip {
+            padding: 6px 12px; border-radius: 999px; font-size: 0.76rem; font-weight: 600;
+            background: rgba(10, 18, 32, 0.82); border: 1px solid rgba(148, 163, 184, 0.22);
+            color: #cbd5e1; cursor: pointer; backdrop-filter: blur(10px);
+            display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s;
+        }
+        .chip.off { opacity: 0.38; }
+        .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+        .inspector {
+            position: fixed; top: 76px; right: 16px; width: 340px; max-height: calc(100vh - 100px);
+            overflow-y: auto; z-index: 20; padding: 16px; border-radius: 16px;
+            background: rgba(10, 18, 32, 0.86);
+            border: 1px solid rgba(56, 189, 248, 0.26);
+            backdrop-filter: blur(16px);
+            display: none;
+        }
+        .inspector.visible { display: block; }
+        .inspector-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 10px; }
+        .inspector-title { font-size: 1rem; font-weight: 700; color: #f8fafc; word-break: break-word; }
+        .inspector-close { background: none; border: none; color: #94a3b8; font-size: 1.1rem; cursor: pointer; }
+        .inspector-meta { font-size: 0.75rem; color: #38bdf8; margin-bottom: 10px; }
+        .inspector-body {
+            font-size: 0.84rem; line-height: 1.5; color: #cbd5e1;
+            white-space: pre-wrap; word-break: break-word;
+            background: rgba(2, 6, 23, 0.55); padding: 10px 12px; border-radius: 10px;
+            border: 1px solid rgba(148, 163, 184, 0.14);
+        }
+        #brain-canvas { width: 100%; height: 100%; display: block; cursor: grab; }
+        #brain-canvas:active { cursor: grabbing; }
+    </style>
+</head>
+<body>
+    <header class="top-bar">
+        <div class="brand-group">
+            <a href="/" class="nav-pill">📊 Classic</a>
+            <a href="/hud" class="nav-pill">🔥 Core HUD</a>
+            <a href="/brain" class="nav-pill active">🧠 Gehirn</a>
+            <span class="stats-line" id="brain-stats">Lade Memory Brain…</span>
+        </div>
+        <div class="controls-group">
+            <input type="text" id="brain-search" class="search-input" placeholder="Knoten suchen…">
+            <button type="button" class="btn-pill" id="btn-recenter">🎯 Mitte</button>
+        </div>
+    </header>
+
+    <canvas id="brain-canvas"></canvas>
+
+    <div class="filter-bar" id="filter-bar"></div>
+
+    <aside class="inspector" id="inspector">
+        <div class="inspector-head">
+            <div class="inspector-title" id="insp-title">Knoten</div>
+            <button type="button" class="inspector-close" id="insp-close">✕</button>
+        </div>
+        <div class="inspector-meta" id="insp-meta"></div>
+        <div class="inspector-body" id="insp-body"></div>
+    </aside>
+
+    <script>
+    (function () {
+        const COLORS = {
+            core: "#fb923c",
+            facts: "#38bdf8",
+            decisions: "#c084fc",
+            multi_layer: "#34d399",
+            knowledge: "#f59e0b",
+            agents: "#f472b6",
+        };
+        const GROUP_LABELS = {
+            facts: "Fakten & Memory",
+            decisions: "Entscheidungen",
+            multi_layer: "Multi-Layer",
+            knowledge: "Coding-Wissen",
+            agents: "Sub-Agenten",
+        };
+
+        const canvas = document.getElementById("brain-canvas");
+        const ctx = canvas.getContext("2d");
+        let W = window.innerWidth, H = window.innerHeight;
+        let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        function resize() {
+            W = window.innerWidth; H = window.innerHeight;
+            canvas.width = W * dpr; canvas.height = H * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        window.addEventListener("resize", resize);
+        resize();
+
+        let nodes = [], edges = [], nodeMap = new Map();
+        const enabledGroups = new Set(Object.keys(COLORS));
+        let searchQuery = "";
+        let camX = 0, camY = 0, zoom = 1;
+        let draggingNode = null, panning = false, panStart = { x: 0, y: 0 }, selectedNode = null, hoveredNode = null;
+
+        // Build filter chips
+        const filterBar = document.getElementById("filter-bar");
+        Object.entries(GROUP_LABELS).forEach(([g, label]) => {
+            const btn = document.createElement("button");
+            btn.className = "chip";
+            btn.innerHTML = `<span class="dot" style="background:${COLORS[g]}"></span>${label}`;
+            btn.onclick = () => {
+                if (enabledGroups.has(g)) { enabledGroups.delete(g); btn.classList.add("off"); }
+                else { enabledGroups.add(g); btn.classList.remove("off"); }
+            };
+            filterBar.appendChild(btn);
+        });
+
+        document.getElementById("brain-search").addEventListener("input", e => {
+            searchQuery = e.target.value.trim().toLowerCase();
+        });
+        document.getElementById("btn-recenter").addEventListener("click", () => {
+            camX = 0; camY = 0; zoom = 1;
+        });
+        document.getElementById("insp-close").addEventListener("click", () => {
+            selectedNode = null;
+            document.getElementById("inspector").classList.remove("visible");
+        });
+
+        function showInspector(n) {
+            selectedNode = n;
+            document.getElementById("insp-title").textContent = n.label;
+            document.getElementById("insp-meta").textContent = n.meta || n.group;
+            document.getElementById("insp-body").textContent = n.detail || "(kein Detailtext)";
+            document.getElementById("inspector").classList.add("visible");
+        }
+
+        function screenToWorld(sx, sy) {
+            return { x: (sx - W / 2) / zoom - camX, y: (sy - H / 2) / zoom - camY };
+        }
+
+        function findNodeAt(sx, sy) {
+            const p = screenToWorld(sx, sy);
+            for (let i = nodes.length - 1; i >= 0; i--) {
+                const n = nodes[i];
+                if (!enabledGroups.has(n.group)) continue;
+                const r = (n.radius || 8) + 6 / zoom;
+                const dx = p.x - n.x, dy = p.y - n.y;
+                if (dx * dx + dy * dy <= r * r) return n;
+            }
+            return null;
+        }
+
+        canvas.addEventListener("mousedown", e => {
+            const hit = findNodeAt(e.clientX, e.clientY);
+            if (hit) {
+                draggingNode = hit;
+                showInspector(hit);
+            } else {
+                panning = true;
+                panStart = { x: e.clientX, y: e.clientY };
+            }
+        });
+        window.addEventListener("mousemove", e => {
+            if (draggingNode) {
+                const p = screenToWorld(e.clientX, e.clientY);
+                draggingNode.x = p.x; draggingNode.y = p.y;
+                draggingNode.vx = 0; draggingNode.vy = 0;
+            } else if (panning) {
+                camX += (e.clientX - panStart.x) / zoom;
+                camY += (e.clientY - panStart.y) / zoom;
+                panStart = { x: e.clientX, y: e.clientY };
+            } else {
+                hoveredNode = findNodeAt(e.clientX, e.clientY);
+                canvas.style.cursor = hoveredNode ? "pointer" : "grab";
+            }
+        });
+        window.addEventListener("mouseup", () => { draggingNode = null; panning = false; });
+        canvas.addEventListener("wheel", e => {
+            e.preventDefault();
+            const factor = e.deltaY < 0 ? 1.12 : 0.89;
+            zoom = Math.max(0.28, Math.min(3.5, zoom * factor));
+        }, { passive: false });
+
+        async function loadGraph() {
+            const res = await fetch("/api/brain/graph");
+            const data = await res.json();
+            if (!data.ok) return;
+            const s = data.stats || {};
+            document.getElementById("brain-stats").textContent =
+                `${s.facts || 0} Fakten · ${s.decisions || 0} Entscheidungen · ${s.knowledge || 0} Coding-Wissen · ${s.multi_layer || 0} Layer · ${s.agents || 0} Agenten`;
+
+            // Place hubs evenly in a ring around core, leaf nodes around their hub
+            const hubAngles = { hub_facts: 0, hub_decisions: 1.25, hub_layers: 2.5, hub_knowledge: 3.75, hub_agents: 5.0 };
+            nodes = data.nodes.map((n, idx) => {
+                let x = 0, y = 0;
+                if (n.id === "core") { x = 0; y = 0; }
+                else if (hubAngles[n.id] !== undefined) {
+                    x = Math.cos(hubAngles[n.id]) * 180;
+                    y = Math.sin(hubAngles[n.id]) * 180;
+                } else {
+                    const ang = (idx * 2.39996) % (Math.PI * 2);
+                    const dist = 240 + (idx % 7) * 28;
+                    x = Math.cos(ang) * dist;
+                    y = Math.sin(ang) * dist;
+                }
+                return { ...n, x, y, vx: 0, vy: 0 };
+            });
+            nodeMap = new Map(nodes.map(n => [n.id, n]));
+            edges = data.edges
+                .map(e => ({ source: nodeMap.get(e.source), target: nodeMap.get(e.target) }))
+                .filter(e => e.source && e.target);
+        }
+
+        function stepPhysics() {
+            const nLen = nodes.length;
+            // Repulsion
+            for (let i = 0; i < nLen; i++) {
+                const a = nodes[i];
+                if (!enabledGroups.has(a.group)) continue;
+                for (let j = i + 1; j < nLen; j++) {
+                    const b = nodes[j];
+                    if (!enabledGroups.has(b.group)) continue;
+                    let dx = b.x - a.x, dy = b.y - a.y;
+                    let distSq = dx * dx + dy * dy + 1;
+                    if (distSq > 90000) continue;
+                    const rep = (a.radius > 12 || b.radius > 12) ? 1600 : 420;
+                    const f = rep / distSq;
+                    const dist = Math.sqrt(distSq);
+                    const fx = (dx / dist) * f, fy = (dy / dist) * f;
+                    if (a.id !== "core" && a !== draggingNode) { a.vx -= fx; a.vy -= fy; }
+                    if (b.id !== "core" && b !== draggingNode) { b.vx += fx; b.vy += fy; }
+                }
+            }
+            // Springs along edges
+            for (const e of edges) {
+                if (!enabledGroups.has(e.source.group) || !enabledGroups.has(e.target.group)) continue;
+                const dx = e.target.x - e.source.x, dy = e.target.y - e.source.y;
+                const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+                const targetLen = e.source.id === "core" ? 175 : (e.source.id.startsWith("hub_") ? 95 : 58);
+                const f = (dist - targetLen) * 0.018;
+                const fx = (dx / dist) * f, fy = (dy / dist) * f;
+                if (e.source.id !== "core" && e.source !== draggingNode) { e.source.vx += fx; e.source.vy += fy; }
+                if (e.target.id !== "core" && e.target !== draggingNode) { e.target.vx -= fx; e.target.vy -= fy; }
+            }
+            // Center gravity + damping
+            for (const n of nodes) {
+                if (n.id === "core" || n === draggingNode) continue;
+                n.vx += -n.x * 0.0005;
+                n.vy += -n.y * 0.0005;
+                n.vx *= 0.86; n.vy *= 0.86;
+                n.x += n.vx; n.y += n.vy;
+            }
+        }
+
+        function draw(t) {
+            stepPhysics();
+            ctx.clearRect(0, 0, W, H);
+            ctx.save();
+            ctx.translate(W / 2, H / 2);
+            ctx.scale(zoom, zoom);
+            ctx.translate(camX, camY);
+
+            // Edges
+            for (const e of edges) {
+                if (!enabledGroups.has(e.source.group) || !enabledGroups.has(e.target.group)) continue;
+                const isSel = selectedNode && (e.source === selectedNode || e.target === selectedNode);
+                ctx.beginPath();
+                ctx.moveTo(e.source.x, e.source.y);
+                ctx.lineTo(e.target.x, e.target.y);
+                ctx.strokeStyle = isSel ? "rgba(56, 189, 248, 0.65)" : "rgba(148, 163, 184, 0.16)";
+                ctx.lineWidth = isSel ? 1.8 / zoom : 1 / zoom;
+                ctx.stroke();
+            }
+
+            // Nodes
+            for (const n of nodes) {
+                if (!enabledGroups.has(n.group)) continue;
+                const col = COLORS[n.group] || "#38bdf8";
+                const matchesSearch = searchQuery && (
+                    (n.label || "").toLowerCase().includes(searchQuery) ||
+                    (n.detail || "").toLowerCase().includes(searchQuery)
+                );
+                const dimmed = searchQuery && !matchesSearch && n.id !== "core";
+                const pulse = n.id === "core" ? Math.sin(t * 0.003) * 2.5 : 0;
+                const r = (n.radius || 7) + pulse + (matchesSearch ? 3 : 0);
+
+                // Glow
+                const grad = ctx.createRadialGradient(n.x, n.y, r * 0.2, n.x, n.y, r * 2.9);
+                grad.addColorStop(0, dimmed ? "rgba(100,116,139,0.22)" : col + "66");
+                grad.addColorStop(1, "rgba(0,0,0,0)");
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.arc(n.x, n.y, r * 2.9, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Core dot
+                ctx.beginPath();
+                ctx.arc(n.x, n.y, r, 0, Math.PI * 2);
+                ctx.fillStyle = dimmed ? "#334155" : col;
+                ctx.fill();
+
+                if (n === selectedNode || n === hoveredNode || matchesSearch) {
+                    ctx.lineWidth = 2 / zoom;
+                    ctx.strokeStyle = "#ffffff";
+                    ctx.stroke();
+                }
+
+                // Labels for hubs, hovered, selected, matches, or when zoomed in
+                if (n.radius >= 10 || n === hoveredNode || n === selectedNode || matchesSearch || zoom >= 1.25) {
+                    ctx.font = `${n.radius >= 15 ? 700 : 500} ${Math.max(10, 11.5 / Math.sqrt(zoom))}px Inter, Segoe UI, sans-serif`;
+                    ctx.textAlign = "center";
+                    ctx.fillStyle = dimmed ? "rgba(148,163,184,0.3)" : "#e2e8f0";
+                    ctx.fillText(n.label, n.x, n.y + r + 13 / Math.sqrt(zoom));
+                }
+            }
+
+            ctx.restore();
+            requestAnimationFrame(draw);
+        }
+
+        loadGraph().then(() => requestAnimationFrame(draw));
+    })();
+    </script>
+</body>
+</html>

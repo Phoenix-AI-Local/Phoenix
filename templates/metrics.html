@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phoenix LLM &amp; Tool Metriken - Phoenix AI</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Fira+Code:wght@400;500&display=swap">
+    <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='agent.css') }}?v=11">
+    <style>
+        .metrics-kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 16px;
+            margin-bottom: 22px;
+        }
+        .kpi-card {
+            background: rgba(15, 23, 42, 0.72);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 14px;
+            padding: 18px 20px;
+        }
+        .kpi-label {
+            font-size: 0.78rem;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+        .kpi-value {
+            font-size: 1.85rem;
+            font-weight: 700;
+            margin-top: 6px;
+            color: #fff;
+            font-family: 'Fira Code', monospace;
+        }
+        .kpi-sub {
+            font-size: 0.8rem;
+            color: #94a3b8;
+            margin-top: 6px;
+        }
+        .metrics-table-wrap {
+            overflow-x: auto;
+            margin-top: 12px;
+        }
+        .metrics-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.84rem;
+        }
+        .metrics-table th {
+            text-align: left;
+            padding: 10px 12px;
+            color: #94a3b8;
+            font-weight: 600;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+            white-space: nowrap;
+        }
+        .metrics-table td {
+            padding: 9px 12px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            color: #e2e8f0;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.8rem;
+        }
+        .metrics-table tr:hover td {
+            background: rgba(255, 255, 255, 0.03);
+        }
+        .pill {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            font-weight: 600;
+        }
+        .pill-green { background: rgba(16,185,129,0.18); color: #34d399; border: 1px solid rgba(16,185,129,0.35); }
+        .pill-yellow { background: rgba(234,179,8,0.18); color: #facc15; border: 1px solid rgba(234,179,8,0.35); }
+        .pill-red { background: rgba(239,68,68,0.18); color: #f87171; border: 1px solid rgba(239,68,68,0.35); }
+        .pill-blue { background: rgba(59,130,246,0.18); color: #60a5fa; border: 1px solid rgba(59,130,246,0.35); }
+        .pill-purple { background: rgba(168,85,247,0.18); color: #c084fc; border: 1px solid rgba(168,85,247,0.35); }
+        .bar-track {
+            display: inline-block;
+            width: 64px;
+            height: 6px;
+            border-radius: 999px;
+            background: rgba(255,255,255,0.08);
+            vertical-align: middle;
+            margin-left: 8px;
+            overflow: hidden;
+        }
+        .bar-fill {
+            height: 100%;
+            border-radius: 999px;
+        }
+        .metrics-two-col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-top: 20px;
+        }
+        @media (max-width: 1100px) {
+            .metrics-two-col { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body class="agent-page">
+    {% include 'topbar.html' %}
+
+    <div class="page-wrapper" style="max-width: 1440px; margin: 0 auto; padding: 24px 28px;">
+        <!-- HERO HEADER -->
+        <div class="page-hero" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 22px;">
+            <div>
+                <h1 style="margin: 0;">📊 LLM &amp; Tool Metriken</h1>
+                <div class="page-hero-subtitle" style="margin-top: 4px; color: #94a3b8;">
+                    Durchschnittswerte &amp; Verlauf für Token-Geschwindigkeit, MTP-Akzeptanz und Tool-Latenzen
+                </div>
+                <div style="margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap;">
+                    <span id="badge-model" class="badge badge-info">Modell: Lädt...</span>
+                    <span id="badge-mtp" class="badge badge-purple">MTP: Lädt...</span>
+                </div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                <select id="metrics-limit" class="form-control" style="width: auto; padding: 7px 12px;">
+                    <option value="10">Letzte 10</option>
+                    <option value="20" selected>Letzte 20</option>
+                    <option value="50">Letzte 50</option>
+                </select>
+                <button id="metrics-refresh-btn" class="btn btn-primary" type="button">🔄 Aktualisieren</button>
+            </div>
+        </div>
+
+        <!-- AVERAGE KPI CARDS -->
+        <div class="metrics-kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-label">⚡ Ø Generierung</div>
+                <div class="kpi-value" id="kpi-eval-tps" style="color: #4ade80;">–</div>
+                <div class="kpi-sub" id="kpi-eval-sub">Spitze: –</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">🚀 Ø Prompt-Processing</div>
+                <div class="kpi-value" id="kpi-prompt-tps" style="color: #60a5fa;">–</div>
+                <div class="kpi-sub" id="kpi-prompt-sub">Ø Gesamtdauer: –</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">🎯 Ø MTP Akzeptanz</div>
+                <div class="kpi-value" id="kpi-mtp-pct" style="color: #c084fc;">–</div>
+                <div class="kpi-sub" id="kpi-mtp-sub">Ø Mean-Len: –</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">🔧 Ø Tool-Latenz</div>
+                <div class="kpi-value" id="kpi-tool-ms" style="color: #facc15;">–</div>
+                <div class="kpi-sub" id="kpi-tool-sub">Aufrufe: – · Erfolgsquote: –</div>
+            </div>
+        </div>
+
+        <!-- LLM GENERATION HISTORY -->
+        <div class="glass-panel">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+                <h3 style="margin: 0; color: #fff;">🧠 Verlauf der letzten LLM-Generierungen</h3>
+                <span id="llm-runs-meta" style="font-size: 0.8rem; color: #94a3b8;">–</span>
+            </div>
+            <div class="metrics-table-wrap">
+                <table class="metrics-table">
+                    <thead>
+                        <tr>
+                            <th># / Task</th>
+                            <th>Prompt Tokens</th>
+                            <th>Prompt t/s</th>
+                            <th>Antwort Tokens</th>
+                            <th>Generierung t/s</th>
+                            <th>MTP Akzeptanz</th>
+                            <th>Mean-Len</th>
+                            <th>Dauer</th>
+                        </tr>
+                    </thead>
+                    <tbody id="llm-runs-tbody">
+                        <tr><td colspan="8" style="color:#94a3b8;">Lädt...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- TOOL METRICS & RECENT CALLS -->
+        <div class="metrics-two-col">
+            <div class="glass-panel">
+                <h3 style="margin: 0; color: #fff;">🔧 Durchschnitt pro Tool</h3>
+                <div class="metrics-table-wrap">
+                    <table class="metrics-table">
+                        <thead>
+                            <tr>
+                                <th>Tool</th>
+                                <th>Aufrufe</th>
+                                <th>OK / Err / Deny</th>
+                                <th>Ø Dauer</th>
+                                <th>Max</th>
+                            </tr>
+                        </thead>
+                        <tbody id="per-tool-tbody">
+                            <tr><td colspan="5" style="color:#94a3b8;">Lädt...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="glass-panel">
+                <h3 style="margin: 0; color: #fff;">⏱️ Letzte Tool-Zugriffe</h3>
+                <div class="metrics-table-wrap">
+                    <table class="metrics-table">
+                        <thead>
+                            <tr>
+                                <th>Zeit</th>
+                                <th>Tool</th>
+                                <th>Status</th>
+                                <th>Dauer</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recent-tools-tbody">
+                            <tr><td colspan="4" style="color:#94a3b8;">Lädt...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            const limitSel = document.getElementById("metrics-limit");
+            const refreshBtn = document.getElementById("metrics-refresh-btn");
+
+            function esc(v) {
+                return String(v ?? "")
+                    .replace(/&/g, "&amp;")
+                    .replace(/</g, "&lt;")
+                    .replace(/>/g, "&gt;");
+            }
+
+            function mtpPill(pct, acc, draft) {
+                if (pct === null || pct === undefined) return `<span style="color:#64748b;">–</span>`;
+                const cls = pct >= 60 ? "pill-green" : (pct >= 35 ? "pill-yellow" : "pill-red");
+                const detail = (draft > 0) ? ` (${acc}/${draft})` : "";
+                return `<span class="pill ${cls}">${pct.toFixed(1)}%${detail}</span>`;
+            }
+
+            function statusPill(st) {
+                if (st === "OK") return `<span class="pill pill-green">OK</span>`;
+                if (st === "DENIED") return `<span class="pill pill-red">DENIED</span>`;
+                return `<span class="pill pill-yellow">ERROR</span>`;
+            }
+
+            function fmtMs(ms) {
+                if (ms === null || ms === undefined) return `<span style="color:#64748b;">–</span>`;
+                return ms >= 1000 ? `${(ms / 1000).toFixed(2)} s` : `${ms.toFixed(1)} ms`;
+            }
+
+            async function loadMetrics() {
+                const limit = limitSel ? limitSel.value : 20;
+                try {
+                    const res = await fetch(`/api/metrics/llm_tools?limit=${encodeURIComponent(limit)}`);
+                    const data = await res.json();
+                    if (!data.ok) return;
+
+                    // Badges
+                    const loadedPath = data?.engine?.loaded_model_path || "";
+                    const modelName = loadedPath ? loadedPath.split(/[\\/]/).pop().replace(/\.gguf$/i, "") : "Kein Modell";
+                    const mtpInfo = data?.engine?.mtp || {};
+                    document.getElementById("badge-model").textContent = `Modell: ${modelName}`;
+                    document.getElementById("badge-mtp").textContent = mtpInfo.enabled
+                        ? `MTP Aktiv (draft-max: ${mtpInfo.draft_n_max ?? 3})`
+                        : "MTP: Inaktiv";
+
+                    // KPI Cards
+                    const ls = data.llm_summary || {};
+                    const ts = data.tools_summary || {};
+                    document.getElementById("kpi-eval-tps").textContent = ls.avg_eval_tps ? `${ls.avg_eval_tps} t/s` : "–";
+                    document.getElementById("kpi-eval-sub").textContent = `Spitze: ${ls.max_eval_tps || 0} t/s · Basis: ${ls.runs_count || 0} Läufe`;
+
+                    document.getElementById("kpi-prompt-tps").textContent = ls.avg_prompt_tps ? `${ls.avg_prompt_tps} t/s` : "–";
+                    document.getElementById("kpi-prompt-sub").textContent = `Ø Gesamtdauer: ${ls.avg_total_s || 0} s`;
+
+                    document.getElementById("kpi-mtp-pct").textContent = (ls.avg_mtp_pct !== null && ls.avg_mtp_pct !== undefined)
+                        ? `${ls.avg_mtp_pct}%` : "–";
+                    document.getElementById("kpi-mtp-sub").textContent = `Ø Mean-Len: ${ls.avg_mtp_mean_len ?? "–"} Tokens/Schritt`;
+
+                    document.getElementById("kpi-tool-ms").textContent = (ts.avg_duration_ms !== null && ts.avg_duration_ms !== undefined)
+                        ? `${ts.avg_duration_ms} ms` : "–";
+                    document.getElementById("kpi-tool-sub").textContent = `Aufrufe: ${ts.total_calls || 0} · Erfolgsquote: ${ts.ok_rate_pct || 0}%`;
+
+                    // LLM runs table
+                    const runs = data.llm_runs || [];
+                    document.getElementById("llm-runs-meta").textContent = `${runs.length} Einträge aus llama_server.log`;
+                    const runsTbody = document.getElementById("llm-runs-tbody");
+                    if (!runs.length) {
+                        runsTbody.innerHTML = `<tr><td colspan="8" style="color:#94a3b8;">Noch keine Generierungen im Log gefunden.</td></tr>`;
+                    } else {
+                        const maxTps = Math.max(15, ...runs.map(r => r.eval_tps || 0));
+                        runsTbody.innerHTML = runs.map((r, idx) => {
+                            const w = Math.min(100, Math.round(((r.eval_tps || 0) / maxTps) * 100));
+                            const color = r.eval_tps >= 10 ? "#4ade80" : (r.eval_tps >= 7 ? "#facc15" : "#f87171");
+                            return `
+                                <tr>
+                                    <td style="color:#94a3b8;">#${idx + 1} (Task ${r.task_id})</td>
+                                    <td>${r.prompt_tokens}</td>
+                                    <td style="color:#60a5fa;">${r.prompt_tps} t/s</td>
+                                    <td>${r.eval_tokens}</td>
+                                    <td style="color:${color}; font-weight:600;">
+                                        ${r.eval_tps} t/s
+                                        <span class="bar-track"><span class="bar-fill" style="width:${w}%; background:${color};"></span></span>
+                                    </td>
+                                    <td>${mtpPill(r.mtp_pct, r.mtp_accepted, r.mtp_drafted)}</td>
+                                    <td>${r.mtp_mean_len !== null ? r.mtp_mean_len : "–"}</td>
+                                    <td>${r.total_ms ? (r.total_ms / 1000).toFixed(1) + " s" : "–"}</td>
+                                </tr>
+                            `;
+                        }).join("");
+                    }
+
+                    // Per-tool table
+                    const perTool = data.per_tool || [];
+                    const perTbody = document.getElementById("per-tool-tbody");
+                    if (!perTool.length) {
+                        perTbody.innerHTML = `<tr><td colspan="5" style="color:#94a3b8;">Noch keine Tool-Aufrufe protokolliert.</td></tr>`;
+                    } else {
+                        perTbody.innerHTML = perTool.map(t => `
+                            <tr>
+                                <td style="color:#fff; font-weight:600;">${esc(t.tool)}</td>
+                                <td><span class="pill pill-blue">${t.calls}</span></td>
+                                <td>
+                                    <span style="color:#4ade80;">${t.ok_count}</span> /
+                                    <span style="color:#facc15;">${t.error_count}</span> /
+                                    <span style="color:#f87171;">${t.blocked_count}</span>
+                                </td>
+                                <td style="color:#c084fc;">${fmtMs(t.avg_ms)}</td>
+                                <td style="color:#94a3b8;">${fmtMs(t.max_ms)}</td>
+                            </tr>
+                        `).join("");
+                    }
+
+                    // Recent tool calls table
+                    const recentTools = data.recent_tool_calls || [];
+                    const recentTbody = document.getElementById("recent-tools-tbody");
+                    if (!recentTools.length) {
+                        recentTbody.innerHTML = `<tr><td colspan="4" style="color:#94a3b8;">Noch keine Tool-Aufrufe protokolliert.</td></tr>`;
+                    } else {
+                        recentTbody.innerHTML = recentTools.map(c => {
+                            const tsShort = String(c.timestamp || "").slice(11, 19) || "–";
+                            return `
+                                <tr title="${esc(c.reason)}">
+                                    <td style="color:#94a3b8;">${esc(tsShort)}</td>
+                                    <td style="color:#fff;">${esc(c.tool)}</td>
+                                    <td>${statusPill(c.status)}</td>
+                                    <td style="color:#facc15;">${fmtMs(c.duration_ms)}</td>
+                                </tr>
+                            `;
+                        }).join("");
+                    }
+                } catch (err) {
+                    console.error("Metrics load error:", err);
+                }
+            }
+
+            if (refreshBtn) refreshBtn.addEventListener("click", loadMetrics);
+            if (limitSel) limitSel.addEventListener("change", loadMetrics);
+            loadMetrics();
+            setInterval(loadMetrics, 10000);
+        })();
+    </script>
+</body>
+</html>

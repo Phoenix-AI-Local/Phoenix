@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phoenix - LLM Studio & Fine-Tuning Hub</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}?v=12">
+    <style>
+        .llm-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+        }
+        @media (max-width: 1100px) {
+            .llm-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        .model-card-row {
+            background: rgba(11, 15, 25, 0.6);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 16px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 12px;
+            transition: all 0.2s ease;
+        }
+        .model-card-row:hover {
+            border-color: rgba(96, 165, 250, 0.4);
+            transform: translateY(-1px);
+        }
+        .btn-action-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 16px;
+        }
+    </style>
+</head>
+<body>
+
+    {% include 'topbar.html' %}
+
+    <!-- MAIN PAGE CONTAINER -->
+    <div class="page-container">
+
+        <!-- PAGE HERO -->
+        <div class="page-hero">
+            <div class="page-hero-title">
+                <h1>🧠 Phoenix LLM Control Center</h1>
+                <div class="page-hero-subtitle">Steuerung der nativen Embedded Engine (llama.cpp), Provider-Kaskade & Qwen2.5-Coder Fine-Tuning</div>
+                <div class="hero-badges-row" style="margin-top: 8px;">
+                    <span class="badge badge-success"><span class="pulse-circle"></span> Engine: NATIVE_LLAMA_CPP</span>
+                    <span class="badge badge-info">Format: GGUF</span>
+                    <span class="badge badge-purple">Fine-Tuning: QWEN2.5_CODER</span>
+                </div>
+            </div>
+
+            <div class="hero-actions-row">
+                <button onclick="loadTelemetry()" class="btn btn-sm btn-secondary">
+                    🔄 Status aktualisieren
+                </button>
+            </div>
+        </div>
+
+        <!-- 2-COLUMN CONTROL GRID -->
+        <div class="llm-grid">
+
+            <!-- CARD 1: ENGINE PROVIDER CONTROL -->
+            <div class="glass-panel">
+                <div class="glass-panel-header">
+                    <div class="glass-panel-title">
+                        <span style="color: #60a5fa;">⚡ LLM Provider Engine</span>
+                    </div>
+                    <span id="provider-badge" class="badge badge-success">AUTO</span>
+                </div>
+                <div class="glass-panel-body">
+                    <p style="font-size: 0.85rem; color: var(--text-muted);">
+                        Wähle zwischen der nativen In-Process C++ Engine (0% externe Abhängigkeit) oder dem externen Ollama REST Service:
+                    </p>
+
+                    <div style="background: rgba(11, 15, 25, 0.5); border: 1px solid var(--border-color); border-radius: 10px; padding: 14px; margin-top: 10px;">
+                        <div style="font-size: 0.78rem; text-transform: uppercase; color: var(--text-muted); font-weight: 600;">Aktiver Ausführungsmodus</div>
+                        <div style="font-size: 1.4rem; font-weight: 700; color: #fff; margin-top: 4px;" id="active-engine-name">Lade Engine...</div>
+                    </div>
+
+                    <div style="display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap;">
+                        <button class="btn btn-primary" onclick="setProvider('auto')">
+                            🔄 Auto-Cascade
+                        </button>
+                        <button class="btn btn-success" onclick="setProvider('native')">
+                            🚀 Native GGUF Engine
+                        </button>
+                        <button class="btn btn-secondary" onclick="setProvider('ollama')">
+                            🦙 Ollama Service
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CARD 2: FINE-TUNING CONTROL CENTER -->
+            <div class="glass-panel">
+                <div class="glass-panel-header">
+                    <div class="glass-panel-title">
+                        <span style="color: #c084fc;">🎯 Phoenix Qwen2.5 Fine-Tuning</span>
+                    </div>
+                    <span id="training-badge" class="badge badge-purple">IDLE</span>
+                </div>
+                <div class="glass-panel-body">
+                    <p style="font-size: 0.85rem; color: var(--text-muted);">
+                        Erstelle deinen eigenen Phoenix-Custom Adapter auf Basis von Qwen2.5-Coder zur kontinuierlichen Selbstverbesserung:
+                    </p>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px;">
+                        <div style="background: rgba(11, 15, 25, 0.5); border: 1px solid var(--border-color); border-radius: 10px; padding: 12px 14px;">
+                            <div style="font-size: 0.76rem; color: var(--text-muted); text-transform: uppercase;">Datensatz-Stichproben</div>
+                            <div style="font-size: 1.25rem; font-weight: 700; color: #60a5fa; margin-top: 2px;" id="dataset-samples">0 Samples</div>
+                        </div>
+                        <div style="background: rgba(11, 15, 25, 0.5); border: 1px solid var(--border-color); border-radius: 10px; padding: 12px 14px;">
+                            <div style="font-size: 0.76rem; color: var(--text-muted); text-transform: uppercase;">Trainingsdateigröße</div>
+                            <div style="font-size: 1.25rem; font-weight: 700; color: #c084fc; margin-top: 2px;" id="dataset-size">0 KB</div>
+                        </div>
+                    </div>
+
+                    <div class="btn-action-group">
+                        <button class="btn btn-primary" onclick="exportDataset()">
+                            📊 Aus Historie exportieren
+                        </button>
+                        <button class="btn btn-cyan" onclick="downloadOnlineDataset(2000, 'mixed')">
+                            🌐 Multi-Domain (2.000 Samples)
+                        </button>
+                        <button class="btn btn-secondary" onclick="sanitizeDataset()">
+                            🧹 Datensatz bereinigen
+                        </button>
+                        <button class="btn btn-purple" onclick="startTraining()">
+                            🔥 Fine-Tuning starten
+                        </button>
+                    </div>
+
+                    <!-- DOWNLOAD PROGRESS BAR -->
+                    <div id="download-progress-container" style="display: none; margin-top: 16px; padding: 14px; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px;">
+                        <div style="display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 8px;">
+                            <span id="download-status-msg">Starte Download...</span>
+                            <strong id="download-pct-text">0%</strong>
+                        </div>
+                        <div style="width: 100%; height: 8px; background: rgba(255,255,255,0.1); border-radius: 4px; overflow: hidden;">
+                            <div id="download-progress-bar" style="width: 0%; height: 100%; background: linear-gradient(90deg, #0284c7, #10b981); transition: width 0.3s ease-in-out;"></div>
+                        </div>
+                    </div>
+
+                    <!-- TRAINING PROGRESS BAR -->
+                    <div id="training-progress-container" style="display: none; margin-top: 16px; padding: 14px; background: rgba(139,92,246,0.1); border: 1px solid rgba(139,92,246,0.3); border-radius: 10px;">
+                        <div style="display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 8px;">
+                            <span id="training-status-msg">Initialisiere Training...</span>
+                            <strong id="training-pct-text" style="color: #a855f7;">0%</strong>
+                        </div>
+                        <div style="width: 100%; height: 8px; background: rgba(255,255,255,0.1); border-radius: 4px; overflow: hidden;">
+                            <div id="training-progress-bar" style="width: 0%; height: 100%; background: linear-gradient(90deg, #8b5cf6, #ec4899); transition: width 0.3s ease-in-out;"></div>
+                        </div>
+                        <div style="margin-top: 8px; font-size: 0.8rem; color: var(--text-muted); display: flex; justify-content: space-between;">
+                            <span id="training-epoch-text">Epoch 0/3</span>
+                            <span id="training-loss-text">Loss: --</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- FULL-WIDTH CARD: LOCAL GGUF MODELS -->
+        <div class="glass-panel" style="margin-top: 20px;">
+            <div class="glass-panel-header">
+                <div class="glass-panel-title">
+                    <span style="color: #fbbf24;">📦 Lokale .gguf Modelle (Native Engine)</span>
+                </div>
+                <button class="btn btn-sm btn-secondary" onclick="loadTelemetry()">
+                    🔄 Modell-Liste aktualisieren
+                </button>
+            </div>
+            <div class="glass-panel-body" id="models-list">
+                <div style="color: var(--text-muted); text-align: center; padding: 20px;">Scanne nach .gguf Dateien in models/...</div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- JAVASCRIPT -->
+    <script>
+        async function loadTelemetry() {
+            try {
+                const res = await fetch("/api/llm/status");
+                const data = await res.json();
+                
+                const prov = (data.effective_provider || "auto").toUpperCase();
+                document.getElementById("provider-badge").innerText = prov;
+                document.getElementById("active-engine-name").innerText = "Aktiv: " + prov;
+
+                // Load Models
+                const listEl = document.getElementById("models-list");
+                const models = data.native?.available_models || [];
+                if (models.length === 0) {
+                    listEl.innerHTML = '<div style="color: var(--text-muted); padding: 20px; text-align: center;">Keine lokalen .gguf Dateien gefunden. Platziere dein Qwen2.5-Coder.gguf Modell in <code>models/</code> oder <code>F:\\KI\\models\\</code>.</div>';
+                } else {
+                    const loadedPath = data.native?.loaded_model_path;
+                    const isLoaded = data.native?.is_model_loaded;
+                    listEl.innerHTML = models.map(m => {
+                        const isThisLoaded = isLoaded && (loadedPath === m.path || !loadedPath);
+                        return `
+                            <div class="model-card-row" style="${isThisLoaded ? 'border: 1px solid #10b981; background: rgba(16, 185, 129, 0.08);' : ''}">
+                                <div>
+                                    <div style="display: flex; align-items: center; gap: 8px;">
+                                        <strong style="color: #fff; font-size: 1rem;">${m.name}</strong>
+                                        <span class="badge badge-info">${m.size_gb} GB</span>
+                                    </div>
+                                    <div style="font-size: 0.76rem; color: #94a3b8; margin-top: 4px; font-family: monospace;">${m.path}</div>
+                                </div>
+                                <div style="display: flex; gap: 10px; align-items: center;">
+                                    ${isThisLoaded 
+                                        ? `<span class="badge badge-success">🟢 Im VRAM geladen</span>
+                                           <button class="btn btn-sm btn-danger" onclick="unloadGgufModel()">🔴 VRAM freigeben</button>`
+                                        : `<button class="btn btn-sm btn-primary" onclick="loadGgufModel('${m.path.replace(/\\/g, '\\\\')}')">🚀 In VRAM laden</button>`
+                                    }
+                                </div>
+                            </div>
+                        `;
+                    }).join("");
+                }
+
+                // Fine Tuning Status
+                const ftRes = await fetch("/api/llm/fine_tuning/status");
+                const ftData = await ftRes.json();
+                document.getElementById("dataset-samples").innerText = (ftData.dataset?.sample_count || 0) + " Samples";
+                document.getElementById("dataset-size").innerText = Math.round((ftData.dataset?.size_bytes || 0) / 1024) + " KB";
+
+            } catch (err) {
+                console.error("Fehler beim Laden der LLM Telemetrie:", err);
+            }
+        }
+
+        async function setProvider(p) {
+            await fetch("/api/llm/set_provider", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ provider: p })
+            });
+            loadTelemetry();
+        }
+
+        async function exportDataset() {
+            const res = await fetch("/api/llm/fine_tuning/export", { method: "POST" });
+            const data = await res.json();
+            alert("Datensatz erfolgreich exportiert: " + data.count + " Samples in " + data.output_path);
+            loadTelemetry();
+        }
+
+        async function downloadOnlineDataset(numSamples = 2000, datasetType = "mixed") {
+            const container = document.getElementById("download-progress-container");
+            const bar = document.getElementById("download-progress-bar");
+            const msg = document.getElementById("download-status-msg");
+            const pct = document.getElementById("download-pct-text");
+
+            if (container) container.style.display = "block";
+            if (bar) bar.style.width = "0%";
+            if (pct) pct.innerText = "0%";
+            if (msg) msg.innerText = "Verbinde mit Hugging Face (" + datasetType.toUpperCase() + " Multi-Source, " + numSamples + " Samples)...";
+
+            const res = await fetch("/api/llm/fine_tuning/download_online", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ limit: numSamples, dataset_type: datasetType })
+            });
+            const data = await res.json();
+            if (!data.ok) {
+                alert("Fehler: " + data.error);
+                if (container) container.style.display = "none";
+                return;
+            }
+
+            const timer = setInterval(async () => {
+                try {
+                    const pRes = await fetch("/api/llm/fine_tuning/download_progress");
+                    const pData = await pRes.json();
+                    
+                    const percent = pData.percent || 0;
+                    if (bar) bar.style.width = percent + "%";
+                    if (pct) pct.innerText = percent + "%";
+                    if (msg) msg.innerText = pData.message || "Lade herunter...";
+
+                    if (pData.status === "completed" || pData.status === "error") {
+                        clearInterval(timer);
+                        setTimeout(() => {
+                            if (container) container.style.display = "none";
+                            loadTelemetry();
+                        }, 2500);
+                    }
+                } catch (err) {
+                    console.error("Progress fetch error:", err);
+                }
+            }, 300);
+        }
+
+        async function sanitizeDataset() {
+            const res = await fetch("/api/llm/fine_tuning/sanitize", { method: "POST" });
+            const data = await res.json();
+            if (data.ok) {
+                alert("🧹 Qualitätsprüfung abgeschlossen!\n\n- Verifizierte Samples: " + data.valid_samples + "\n- Verworfener Müll/Syntaxfehler: " + data.rejected_samples + "\n- Gesamtqualität: " + data.quality_score_pct + "%");
+            } else {
+                alert("Fehler bei Qualitätsprüfung: " + data.error);
+            }
+            loadTelemetry();
+        }
+
+        async function startTraining() {
+            const container = document.getElementById("training-progress-container");
+            const bar = document.getElementById("training-progress-bar");
+            const msg = document.getElementById("training-status-msg");
+            const pct = document.getElementById("training-pct-text");
+            const epochText = document.getElementById("training-epoch-text");
+            const lossText = document.getElementById("training-loss-text");
+
+            if (container) container.style.display = "block";
+            if (bar) bar.style.width = "0%";
+            if (pct) pct.innerText = "0%";
+            if (msg) msg.innerText = "Starte Phoenix LoRA Fine-Tuning...";
+
+            const res = await fetch("/api/llm/fine_tuning/start", { method: "POST" });
+            const data = await res.json();
+            if (!data.ok) {
+                alert("Fehler: " + data.error);
+                if (container) container.style.display = "none";
+                return;
+            }
+
+            const timer = setInterval(async () => {
+                try {
+                    const statusRes = await fetch("/api/llm/fine_tuning/status");
+                    const statusData = await statusRes.json();
+                    const job = statusData.active_job;
+
+                    if (job) {
+                        const percent = job.progress_pct || 0;
+                        if (bar) bar.style.width = percent + "%";
+                        if (pct) pct.innerText = percent + "%";
+                        if (msg) msg.innerText = job.message || "Training läuft...";
+                        if (epochText) epochText.innerText = "Epoch " + (job.current_epoch || 1) + "/" + (job.total_epochs || 3) + " (Step " + (job.current_step || 0) + "/" + (job.total_steps || 0) + ")";
+                        if (lossText) lossText.innerText = "Loss: " + (job.loss !== undefined ? job.loss : "--");
+
+                        if (job.status === "completed" || job.status === "error") {
+                            clearInterval(timer);
+                            setTimeout(() => {
+                                loadTelemetry();
+                            }, 3000);
+                        }
+                    }
+                } catch (err) {
+                    console.error("Training status fetch error:", err);
+                }
+            }, 400);
+        }
+
+        async function loadGgufModel(path) {
+            const res = await fetch("/api/llm/native/load", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ model_path: path })
+            });
+            const data = await res.json();
+            if (data.ok) alert("Modell erfolgreich in VRAM geladen!");
+            else alert("Fehler: " + data.error);
+            loadTelemetry();
+        }
+
+        async function unloadGgufModel() {
+            const res = await fetch("/api/llm/native/unload", { method: "POST" });
+            const data = await res.json();
+            if (data.ok) alert("🔴 VRAM erfolgreich freigegeben! Modell wurde entladen.");
+            loadTelemetry();
+        }
+
+        document.addEventListener("DOMContentLoaded", loadTelemetry);
+    </script>
+</body>
+</html>

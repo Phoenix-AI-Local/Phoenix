@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="de">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phoenix Coder Studio</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='agent.css') }}?v=10">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=10">
+</head>
+<body>
+    {% include 'topbar.html' %}
+
+    <div class="agent-studio-container">
+        <!-- HEADER CARD -->
+        <div class="agent-header-card">
+            <div class="agent-header-title">
+                <h1>💻 Coder Studio</h1>
+                <p>Manuelle Code-Entwürfe (Proposals), Safe-Apply Verifizierung und Audit-Logs.</p>
+            </div>
+        </div>
+
+        <!-- MAIN CODER WORKFLOW PANEL -->
+        <main class="agent-main-content">
+            <div class="glass-panel">
+                <h3>✏️ Code-Proposal Erstellen</h3>
+                <p class="panel-description">
+                    Wähle eine Projektdatei aus und definiere die Suchen- & Ersetzen-Änderung. Phoenix prüft die Syntax und erstellt ein sicheres Proposal.
+                </p>
+
+                <div class="agent-grid">
+                    <label>Ziel-Datei</label>
+                    <div style="display: flex; gap: 8px;">
+                        <input id="coder-file-path" type="text" value="app.py" placeholder="z. B. app.py" style="flex: 1;">
+                        <input id="coder-file-query" type="text" placeholder="Filter..." style="width: 150px;">
+                        <button id="coder-load-files-btn" class="btn-secondary" type="button">📂 Dateien laden</button>
+                    </div>
+
+                    <div style="grid-column: 1 / -1; margin-top: -6px;">
+                        <select id="coder-file-select" style="width: 100%; padding: 8px 12px; background: rgba(15,23,42,0.8); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-main);">
+                            <option value="">-- Datei aus der Liste wählen --</option>
+                        </select>
+                    </div>
+
+                    <label>Suchen (Alt)</label>
+                    <textarea id="coder-find-text" rows="3" placeholder="Exakter alter Textblock..."></textarea>
+
+                    <label>Ersetzen (Neu)</label>
+                    <textarea id="coder-replace-text" rows="3" placeholder="Neuer Textblock..."></textarea>
+
+                    <label>Expected Count</label>
+                    <input id="coder-expected-count" type="number" min="1" placeholder="optional (Standard: 1)">
+
+                    <label>Begründung (Note)</label>
+                    <input id="coder-note" type="text" placeholder="z. B. Syntaxfehler in Route beheben">
+                </div>
+
+                <div class="action-bar" style="margin-top: 16px;">
+                    <button id="coder-create-btn" class="btn-primary" type="button">📝 Proposal erstellen</button>
+                    <button id="coder-refresh-btn" class="btn-secondary" type="button">🔄 Liste aktualisieren</button>
+                </div>
+
+                <div id="coder-status" class="agent-status" style="margin-top: 12px;">Bereit</div>
+            </div>
+
+            <!-- PROPOSAL STEARING & APPLY -->
+            <div class="glass-panel" style="margin-top: 20px;">
+                <h3>⚡ Proposal Steuerung & Freigabe</h3>
+                <p class="panel-description">
+                    Schalte erstellte Proposals frei und wende sie sicher mit automatischem Backup an.
+                </p>
+
+                <div class="agent-grid">
+                    <label>Proposal ID</label>
+                    <input id="coder-proposal-id" type="text" placeholder="wird aus Liste gesetzt">
+
+                    <label>Approval Token</label>
+                    <input id="coder-approval-token" type="text" placeholder="Token aus Erstellung">
+
+                    <label>Verify Root</label>
+                    <input id="coder-verify-root" type="text" value="modules/coder">
+                </div>
+
+                <div class="action-bar" style="margin-top: 16px;">
+                    <button id="coder-approve-btn" class="btn-secondary" type="button">👍 Approve</button>
+                    <button id="coder-apply-btn" class="btn-success" type="button">🚀 Apply + Verify</button>
+                    <button id="coder-audit-btn" class="btn-secondary" type="button">📜 Audit laden</button>
+                    <button id="coder-to-agent-btn" class="btn-secondary" type="button">➡️ Zu Agent-Task</button>
+                    <button id="coder-to-agent-run-btn" class="btn-primary" type="button">⚡ Zu Agent + Run</button>
+                </div>
+
+                <div class="coder-list-wrap" style="margin-top: 20px;">
+                    <h4>Bestehende Proposals</h4>
+                    <div class="action-bar" style="margin-bottom: 12px;">
+                        <label for="coder-filter-status">Filter:</label>
+                        <select id="coder-filter-status">
+                            <option value="">Alle Status</option>
+                            <option value="proposed">Proposed</option>
+                            <option value="approved">Approved</option>
+                            <option value="applied">Applied</option>
+                            <option value="failed">Failed</option>
+                        </select>
+                        <label style="display: flex; align-items: center; gap: 6px; font-size: 0.85rem; color: var(--text-muted);">
+                            <input id="coder-auto-refresh" type="checkbox">
+                            Auto Refresh (5s)
+                        </label>
+                    </div>
+                    <div id="coder-proposal-list" class="agent-task-list"></div>
+                </div>
+
+                <details class="debug-details" style="margin-top: 16px;">
+                    <summary>🔍 Details & Safe-Apply Prüfungen</summary>
+                    <div id="coder-safety-summary" class="agent-safety-summary">Safe-Apply: geladen.</div>
+                    <pre id="coder-detail" class="agent-detail"></pre>
+                </details>
+
+                <details class="debug-details" style="margin-top: 10px;">
+                    <summary>📜 Audit-Log & Rollback-Historie</summary>
+                    <div id="coder-rollback-history" class="agent-guard-summary">Rollback-Historie: geladen.</div>
+                    <pre id="coder-audit" class="agent-detail"></pre>
+                </details>
+            </div>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

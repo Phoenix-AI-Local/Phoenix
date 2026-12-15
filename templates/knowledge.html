@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="de">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phoenix Knowledge Base - Phoenix AI</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Fira+Code:wght@400;500&display=swap">
+    <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='agent.css') }}?v=11">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=11">
+    <style>
+        .kb-card {
+            background: rgba(18, 26, 43, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 12px;
+            padding: 18px 20px;
+            margin-bottom: 16px;
+            transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+            backdrop-filter: blur(8px);
+        }
+        .kb-card:hover {
+            transform: translateY(-2px);
+            border-color: rgba(99, 102, 241, 0.4);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+        }
+        .kb-code-box {
+            background: rgba(8, 12, 22, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 8px;
+            padding: 14px;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.85rem;
+            color: #cbd5e1;
+            margin: 12px 0;
+            max-height: 240px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+        .kb-tabs {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 18px;
+        }
+        .kb-tab-btn {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            color: var(--text-muted);
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .kb-tab-btn:hover, .kb-tab-btn.active {
+            background: rgba(99, 102, 241, 0.2);
+            border-color: #6366f1;
+            color: #fff;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    {% include 'topbar.html' %}
+
+    <div class="page-container">
+        <!-- PAGE HERO -->
+        <div class="page-hero">
+            <div class="page-hero-title">
+                <h1>📚 Knowledge Base & Gelerntes Wissen</h1>
+                <div class="page-hero-subtitle">Verifiziertes Code-Wissen, persistente Task-Fixes und mehrsprachige Programmier-Regeln</div>
+                <div class="hero-badges-row" style="margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap;">
+                    <span class="badge badge-success"><span class="pulse-circle"></span> Trust Engine: AKTIV</span>
+                    <span class="badge badge-info">Multi-Language Code Patterns</span>
+                    <span class="badge badge-purple">Web Ingestion: BEREIT</span>
+                </div>
+            </div>
+            <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                <button id="kb-toggle-form-btn" class="btn btn-primary" type="button">➕ Neue Regel / Doku</button>
+                <button id="kb-toggle-web-btn" class="btn btn-secondary" type="button">🌐 Web-Recherche</button>
+            </div>
+        </div>
+
+        <main>
+            <!-- FORM PANEL: ADD ITEM -->
+            <div id="kb-add-form-box" class="glass-panel" style="display: none; margin-bottom: 24px;">
+                <h3 style="margin-top: 0; color: #fff;">➕ Neuen Wissenseintrag anlegen</h3>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-top: 14px;">
+                    <div>
+                        <label class="form-label" style="display:block; margin-bottom: 6px; font-size: 0.82rem; color: var(--text-muted);">Titel</label>
+                        <input id="kb-add-title" class="form-control" type="text" placeholder="z. B. Python 3.10+ Typen-Notation" style="width: 100%;">
+                    </div>
+                    <div>
+                        <label class="form-label" style="display:block; margin-bottom: 6px; font-size: 0.82rem; color: var(--text-muted);">Kategorie</label>
+                        <select id="kb-add-cat" class="form-control" style="width: 100%;">
+                            <option value="language_rule">Sprach- & Code-Regel</option>
+                            <option value="external_doc">Recherchierte Doku</option>
+                            <option value="learned_pattern">Gelerntes Muster</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="form-label" style="display:block; margin-bottom: 6px; font-size: 0.82rem; color: var(--text-muted);">Programmiersprache</label>
+                        <select id="kb-add-lang" class="form-control" style="width: 100%;">
+                            <option value="python">Python</option>
+                            <option value="javascript">JavaScript</option>
+                            <option value="typescript">TypeScript</option>
+                            <option value="sql">SQL</option>
+                            <option value="html_css">HTML / CSS</option>
+                            <option value="bash">Bash / Shell</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="form-label" style="display:block; margin-bottom: 6px; font-size: 0.82rem; color: var(--text-muted);">Tags</label>
+                        <input id="kb-add-tags" class="form-control" type="text" placeholder="style, typing, async" style="width: 100%;">
+                    </div>
+                </div>
+                <div style="margin-top: 14px;">
+                    <label class="form-label" style="display:block; margin-bottom: 6px; font-size: 0.82rem; color: var(--text-muted);">Code-Snippet / Inhalt</label>
+                    <textarea id="kb-add-content" class="form-control" rows="4" placeholder="Code-Snippet oder Regel-Inhalt..." style="width: 100%; font-family: 'Fira Code', monospace;"></textarea>
+                </div>
+                <div style="margin-top: 14px; display: flex; justify-content: flex-end; gap: 10px;">
+                    <button type="button" class="btn btn-secondary" onclick="document.getElementById('kb-add-form-box').style.display='none'">Abbrechen</button>
+                    <button id="kb-save-item-btn" class="btn btn-success" type="button">💾 Speichern</button>
+                </div>
+            </div>
+
+            <!-- FORM PANEL: WEB RESEARCH -->
+            <div id="kb-web-form-box" class="glass-panel" style="display: none; margin-bottom: 24px;">
+                <h3 style="margin-top: 0; color: #fff;">🌐 Gezielte Web-Recherche für Doku-Snippets</h3>
+                <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 12px;">Sucht automatisch nach aktuellen Best Practices und speichert sie direkt als kuratierte Wissenseinträge.</p>
+                <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+                    <input id="kb-web-query" class="form-control" type="text" placeholder="Suchbegriff (z. B. SQLite WAL mode concurrency best practices)" style="flex: 1; min-width: 280px;">
+                    <button id="kb-run-web-btn" class="btn btn-primary" type="button">🌐 Im Web suchen & speichern</button>
+                </div>
+                <div id="kb-web-status" style="margin-top: 10px; font-size: 0.85rem; color: var(--accent-blue);"></div>
+            </div>
+
+            <!-- MAIN KNOWLEDGE BROWSER -->
+            <div class="glass-panel">
+                <!-- TABS -->
+                <div class="kb-tabs">
+                    <button type="button" class="kb-tab-btn active" data-cat="">Alle Einträge</button>
+                    <button type="button" class="kb-tab-btn" data-cat="learned_pattern">💡 Gelernte Task-Fixes</button>
+                    <button type="button" class="kb-tab-btn" data-cat="language_rule">📐 Sprach- & Code-Regeln</button>
+                    <button type="button" class="kb-tab-btn" data-cat="external_doc">📖 Recherchierte Dokus</button>
+                </div>
+
+                <!-- SEARCH & FILTER ROW -->
+                <div style="display: flex; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; align-items: center;">
+                    <input id="kb-search-input" class="form-control" type="text" placeholder="🔍 Wissen & Patterns durchsuchen..." style="flex: 2; min-width: 240px;">
+                    <select id="kb-lang-select" class="form-control" style="flex: 1; min-width: 160px;">
+                        <option value="all" selected>Alle Sprachen</option>
+                        <option value="python">Python</option>
+                        <option value="javascript">JavaScript</option>
+                        <option value="typescript">TypeScript</option>
+                        <option value="sql">SQL</option>
+                        <option value="html_css">HTML / CSS</option>
+                        <option value="bash">Bash / Shell</option>
+                    </select>
+                    <button id="kb-refresh-btn" class="btn btn-primary" type="button">🔎 Filtern & Laden</button>
+                </div>
+
+                <!-- ITEMS LIST -->
+                <div id="kb-items-grid">
+                    <div style="text-align: center; padding: 40px; color: var(--text-muted);">Lade Wissenseinträge...</div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        let currentCategory = "";
+
+        document.querySelectorAll('.kb-tab-btn[data-cat]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.kb-tab-btn[data-cat]').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentCategory = btn.getAttribute('data-cat');
+                loadKnowledgeItems();
+            });
+        });
+
+        document.getElementById('kb-refresh-btn').addEventListener('click', loadKnowledgeItems);
+        document.getElementById('kb-search-input').addEventListener('keyup', (e) => {
+            if (e.key === 'Enter') loadKnowledgeItems();
+        });
+
+        document.getElementById('kb-toggle-form-btn').addEventListener('click', () => {
+            const box = document.getElementById('kb-add-form-box');
+            box.style.display = box.style.display === 'none' ? 'block' : 'none';
+        });
+
+        document.getElementById('kb-toggle-web-btn').addEventListener('click', () => {
+            const box = document.getElementById('kb-web-form-box');
+            box.style.display = box.style.display === 'none' ? 'block' : 'none';
+        });
+
+        document.getElementById('kb-save-item-btn').addEventListener('click', async () => {
+            const title = document.getElementById('kb-add-title').value.trim();
+            const content = document.getElementById('kb-add-content').value.trim();
+            const category = document.getElementById('kb-add-cat').value;
+            const language = document.getElementById('kb-add-lang').value;
+            const tags = document.getElementById('kb-add-tags').value.trim();
+
+            if (!title || !content) {
+                alert("Titel und Inhalt sind erforderlich.");
+                return;
+            }
+
+            try {
+                const res = await fetch('/api/knowledge/items', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ title, content, category, language, tags, verified_pass: 1 })
+                });
+                const data = await res.json();
+                if (data.ok) {
+                    document.getElementById('kb-add-title').value = '';
+                    document.getElementById('kb-add-content').value = '';
+                    document.getElementById('kb-add-form-box').style.display = 'none';
+                    loadKnowledgeItems();
+                } else {
+                    alert("Fehler beim Speichern: " + data.error);
+                }
+            } catch (err) {
+                alert("Serverfehler: " + err);
+            }
+        });
+
+        document.getElementById('kb-run-web-btn').addEventListener('click', async () => {
+            const query = document.getElementById('kb-web-query').value.trim();
+            const statusDiv = document.getElementById('kb-web-status');
+            if (!query) return;
+
+            statusDiv.textContent = "⏳ Suche im Web läuft...";
+            try {
+                const res = await fetch('/api/knowledge/programming/ingest_websearch', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ query, limit: 5 })
+                });
+                const data = await res.json();
+                if (data.ok) {
+                    statusDiv.textContent = `✓ Erfolgreich ${data.ingested_count} Ergebnisse im Wissen gespeichert.`;
+                    loadKnowledgeItems();
+                } else {
+                    statusDiv.textContent = "Fehler: " + data.error;
+                }
+            } catch (err) {
+                statusDiv.textContent = "Serverfehler: " + err;
+            }
+        });
+
+        async function loadKnowledgeItems() {
+            const grid = document.getElementById('kb-items-grid');
+            const search = document.getElementById('kb-search-input').value.trim();
+            const language = document.getElementById('kb-lang-select').value;
+
+            let url = `/api/knowledge/items?limit=100`;
+            if (currentCategory) url += `&category=${encodeURIComponent(currentCategory)}`;
+            if (language !== 'all') url += `&language=${encodeURIComponent(language)}`;
+            if (search) url += `&search=${encodeURIComponent(search)}`;
+
+            grid.innerHTML = '<div style="text-align:center; padding: 40px; color: var(--text-muted);">Lade Wissenseinträge...</div>';
+
+            try {
+                const res = await fetch(url);
+                const data = await res.json();
+                if (!data.ok || !data.items || data.items.length === 0) {
+                    grid.innerHTML = '<div style="text-align:center; padding: 40px; color: var(--text-muted); background: rgba(0,0,0,0.2); border-radius: 8px;">Keine passenden Wissenseinträge gefunden.</div>';
+                    return;
+                }
+
+                grid.innerHTML = '';
+                data.items.forEach(item => {
+                    const card = document.createElement('div');
+                    card.className = 'kb-card';
+
+                    let badgeClass = 'badge-info';
+                    let catLabel = 'Recherchierte Doku';
+                    if (item.category === 'learned_pattern') { badgeClass = 'badge-purple'; catLabel = 'Gelerntes Muster'; }
+                    else if (item.category === 'language_rule') { badgeClass = 'badge-success'; catLabel = 'Sprach-Regel'; }
+
+                    const isVerified = item.verified_pass ? '<span class="badge badge-success" style="font-size: 0.72rem; margin-right: 6px;">✓ Verifiziert</span>' : '';
+                    const trustScore = item.trust_score ? (item.trust_score * 100).toFixed(0) : '85';
+
+                    card.innerHTML = `
+                        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap;">
+                            <div>
+                                <h3 style="margin: 0; color: #60a5fa; font-size: 1.1rem; font-weight: 600;">${escapeHtml(item.title)}</h3>
+                                <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 4px;">
+                                    Sprache: <strong style="color: #cbd5e1;">${escapeHtml(item.language || 'python')}</strong> 
+                                    ${item.tags ? `| Tags: <span style="color: #94a3b8;">${escapeHtml(item.tags)}</span>` : ''}
+                                </div>
+                            </div>
+                            <div style="display: flex; gap: 6px; align-items: center;">
+                                ${isVerified}
+                                <span class="badge ${badgeClass}" style="font-size: 0.72rem;">${catLabel}</span>
+                                <span class="badge" style="background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); font-size: 0.72rem;">Trust: ${trustScore}%</span>
+                            </div>
+                        </div>
+                        <pre class="kb-code-box">${escapeHtml(item.content)}</pre>
+                        <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px;">
+                            <button type="button" onclick="copyKnowledge(${item.id})" class="btn btn-secondary" style="padding: 5px 12px; font-size: 0.78rem;">📋 Kopieren</button>
+                            <button type="button" onclick="deleteKnowledgeItem(${item.id})" class="btn btn-danger" style="padding: 5px 12px; font-size: 0.78rem;">🗑️ Löschen</button>
+                        </div>
+                    `;
+                    grid.appendChild(card);
+                });
+            } catch (err) {
+                grid.innerHTML = `<div style="color: #ef4444; padding: 20px;">Fehler beim Laden: ${err}</div>`;
+            }
+        }
+
+        async function deleteKnowledgeItem(id) {
+            if (!confirm("Diesen Wissenseintrag wirklich löschen?")) return;
+            try {
+                const res = await fetch(`/api/knowledge/items/${id}`, { method: 'DELETE' });
+                const data = await res.json();
+                if (data.ok) loadKnowledgeItems();
+            } catch (err) {
+                alert("Fehler beim Löschen: " + err);
+            }
+        }
+
+        function copyKnowledge(id) {
+            // Find card pre
+            const btn = event.target;
+            const card = btn.closest('.kb-card');
+            const code = card ? card.querySelector('.kb-code-box').textContent : '';
+            if (code) {
+                navigator.clipboard.writeText(code);
+                const originalText = btn.textContent;
+                btn.textContent = "✓ Kopiert!";
+                setTimeout(() => { btn.textContent = originalText; }, 1500);
+            }
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        loadKnowledgeItems();
+    </script>
+</body>
+</html>

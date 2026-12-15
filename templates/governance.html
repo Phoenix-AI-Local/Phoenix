@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phoenix - Governance & Telemetrie Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}?v=12">
+    <style>
+        .decision-history-flow {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 6px;
+            font-size: 0.76rem;
+            color: var(--text-muted);
+            flex-wrap: wrap;
+        }
+        .flow-arrow {
+            color: #64748b;
+            font-weight: bold;
+        }
+        .payload-preview {
+            margin-top: 6px;
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 6px;
+            padding: 8px 10px;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.74rem;
+            color: #cbd5e1;
+            white-space: pre-wrap;
+            word-break: break-all;
+            max-height: 120px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+
+    {% include 'topbar.html' %}
+
+    <!-- MAIN PAGE CONTAINER -->
+    <div class="page-container">
+
+        <!-- PAGE HERO -->
+        <div class="page-hero">
+            <div class="page-hero-title">
+                <h1>🛡️ Governance & System-Integrität</h1>
+                <div class="page-hero-subtitle">Echtzeit-Telemetrie des Event-Busses, unveränderliche Decision Traces & RBAC Gatekeeper</div>
+                <div class="hero-badges-row" style="margin-top: 8px;">
+                    <span class="badge badge-success"><span class="pulse-circle"></span> Constitution: GÜLTIG</span>
+                    <span class="badge badge-info">Replay Protection: AKTIV</span>
+                    <span class="badge badge-purple">Trust Engine: 2.0</span>
+                    <span class="badge badge-warning">Policy: DEFAULT_DENY</span>
+                </div>
+            </div>
+
+            <div class="hero-actions-row">
+                <input type="text" id="filterInput" class="filter-search-box" placeholder="🔍 Filtern (Trace, Agent, ID)..." oninput="applyFilter()">
+                <button id="autoRefreshBtn" class="btn btn-sm" style="background: rgba(255,255,255,0.08); border: 1px solid var(--border-color); color: #fff;" onclick="toggleAutoRefresh()">
+                    <span id="autoRefreshDot" class="pulse-circle" style="display: inline-block;"></span>
+                    <span id="autoRefreshText">Live (5s)</span>
+                </button>
+                <button onclick="refreshAll()" class="btn btn-sm btn-primary">
+                    <span id="refreshSpinner">🔄</span> Aktualisieren
+                </button>
+            </div>
+        </div>
+
+        <!-- KPI SUMMARY METRICS -->
+        <div class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-icon" style="color: #60a5fa;">🚍</div>
+                <div class="kpi-info">
+                    <div class="kpi-value" id="kpi-events">-</div>
+                    <div class="kpi-label">Event-Bus Einträge</div>
+                </div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-icon" style="color: #c084fc;">🧠</div>
+                <div class="kpi-info">
+                    <div class="kpi-value" id="kpi-decisions">-</div>
+                    <div class="kpi-label">Immutable Decisions</div>
+                </div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-icon" style="color: #34d399;">⚖️</div>
+                <div class="kpi-info">
+                    <div class="kpi-value" id="kpi-trust">-</div>
+                    <div class="kpi-label">Überwachte Quellen</div>
+                </div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-icon" style="color: #fbbf24;">🛡️</div>
+                <div class="kpi-info">
+                    <div class="kpi-value" id="kpi-audits">-</div>
+                    <div class="kpi-label">RBAC Audits</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2x2 GOVERNANCE PANELS GRID -->
+        <div class="gov-grid">
+
+            <!-- PANEL 1: EVENT BUS TIMELINE -->
+            <div class="glass-panel">
+                <div class="glass-panel-header">
+                    <div class="glass-panel-title">
+                        <span style="color: #60a5fa;">🚍 Event Bus Timeline</span>
+                        <span class="badge badge-info" id="timeline-count-badge">0</span>
+                    </div>
+                    <button onclick="loadTimeline()" class="btn btn-sm" style="background: rgba(255,255,255,0.06); color: #94a3b8; border: 1px solid var(--border-color);">🔄</button>
+                </div>
+                <div id="timeline-container" class="glass-panel-body">
+                    <div style="color: var(--text-muted); text-align: center; padding: 20px;">Lade Event-Bus...</div>
+                </div>
+            </div>
+
+            <!-- PANEL 2: DECISION MEMORY VIEWER -->
+            <div class="glass-panel">
+                <div class="glass-panel-header">
+                    <div class="glass-panel-title">
+                        <span style="color: #c084fc;">🧠 Decision Memory & Immutability</span>
+                        <span class="badge badge-purple" id="decision-count-badge">0</span>
+                    </div>
+                    <button onclick="loadDecisions()" class="btn btn-sm" style="background: rgba(255,255,255,0.06); color: #94a3b8; border: 1px solid var(--border-color);">🔄</button>
+                </div>
+                <div id="decisions-container" class="glass-panel-body">
+                    <div style="color: var(--text-muted); text-align: center; padding: 20px;">Lade Entscheidungs-Traces...</div>
+                </div>
+            </div>
+
+            <!-- PANEL 3: TRUST ENGINE 2.0 -->
+            <div class="glass-panel">
+                <div class="glass-panel-header">
+                    <div class="glass-panel-title">
+                        <span style="color: #34d399;">⚖️ Trust Engine 2.0 Telemetrie</span>
+                        <span class="badge badge-success" id="trust-count-badge">0</span>
+                    </div>
+                    <button onclick="loadTrust()" class="btn btn-sm" style="background: rgba(255,255,255,0.06); color: #94a3b8; border: 1px solid var(--border-color);">🔄</button>
+                </div>
+                <div id="trust-container" class="glass-panel-body" style="padding: 0;">
+                    <div style="color: var(--text-muted); text-align: center; padding: 20px;">Lade Trust-Scores...</div>
+                </div>
+            </div>
+
+            <!-- PANEL 4: CAPABILITY RBAC AUDIT LOG -->
+            <div class="glass-panel">
+                <div class="glass-panel-header">
+                    <div class="glass-panel-title">
+                        <span style="color: #fbbf24;">🛡️ Capability RBAC Audit Log</span>
+                        <span class="badge badge-warning" id="audit-count-badge">0</span>
+                    </div>
+                    <button onclick="loadAudits()" class="btn btn-sm" style="background: rgba(255,255,255,0.06); color: #94a3b8; border: 1px solid var(--border-color);">🔄</button>
+                </div>
+                <div id="audits-container" class="glass-panel-body" style="padding: 0;">
+                    <div style="color: var(--text-muted); text-align: center; padding: 20px;">Lade Rechte-Prüfungen...</div>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- SCRIPTS -->
+    <script>
+        let rawTimeline = [];
+        let rawDecisions = [];
+        let rawTrust = [];
+        let rawAudits = [];
+        let autoRefreshTimer = null;
+        let isAutoRefresh = true;
+
+        function formatTs(ts) {
+            if (!ts) return '-';
+            try {
+                const d = new Date(ts);
+                return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' ' + d.toLocaleDateString([], { month: '2-digit', day: '2-digit' });
+            } catch (e) {
+                return ts.substring(0, 19).replace('T', ' ');
+            }
+        }
+
+        async function loadTimeline() {
+            try {
+                const res = await fetch('/api/observability/timeline');
+                const data = await res.json();
+                rawTimeline = data.timeline || [];
+                renderTimeline();
+                document.getElementById('kpi-events').innerText = rawTimeline.reduce((acc, t) => acc + (t.events_count || 0), 0);
+            } catch (e) {
+                console.error("Timeline error:", e);
+            }
+        }
+
+        function renderTimeline() {
+            const container = document.getElementById('timeline-container');
+            const q = (document.getElementById('filterInput').value || '').trim().toLowerCase();
+            let filtered = rawTimeline;
+            if (q) {
+                filtered = rawTimeline.filter(t => 
+                    t.correlation_id.toLowerCase().includes(q) ||
+                    t.events.some(e => (e.event_type || '').toLowerCase().includes(q) || (e.source_agent || '').toLowerCase().includes(q))
+                );
+            }
+            document.getElementById('timeline-count-badge').innerText = filtered.length;
+
+            if (!filtered.length) {
+                container.innerHTML = '<div style="color: var(--text-muted); text-align: center; padding: 24px;">Keine Bus-Events gefunden.</div>';
+                return;
+            }
+
+            let html = '';
+            filtered.forEach(t => {
+                html += `
+                <div class="timeline-group-card">
+                    <div class="timeline-group-header">
+                        <span style="color: #93c5fd; font-weight: 600;">🔗 Correlation: <code>${t.correlation_id}</code></span>
+                        <span class="badge badge-info">${t.events_count} Event(s)</span>
+                    </div>
+                    <div style="display: flex; flex-direction: column; gap: 8px;">`;
+                t.events.forEach(e => {
+                    let isSec = (e.event_type || '').includes('security') || (e.event_type || '').includes('denied');
+                    let isCap = (e.event_type || '').includes('capability');
+                    let badgeClass = isSec ? 'badge-danger' : (isCap ? 'badge-warning' : 'badge-info');
+                    let pStr = '';
+                    try {
+                        let parsed = typeof e.payload === 'string' ? JSON.parse(e.payload || '{}') : (e.payload || {});
+                        if (Object.keys(parsed).length > 0) {
+                            pStr = JSON.stringify(parsed, null, 2);
+                        }
+                    } catch(err) {}
+
+                    html += `
+                        <div class="timeline-item-entry">
+                            <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem;">
+                                <span class="badge ${badgeClass}">${e.event_type}</span>
+                                <span style="color: #64748b; font-size: 0.72rem;">${formatTs(e.timestamp)}</span>
+                            </div>
+                            <div style="font-size: 0.76rem; color: #cbd5e1; display: flex; justify-content: space-between; margin-top: 2px;">
+                                <span>Agent: <strong style="color: #f1f5f9;">${e.source_agent}</strong></span>
+                                <span style="color: #64748b;">ID: <code>${e.event_id ? e.event_id.substring(0, 14) : ''}</code></span>
+                            </div>
+                            ${pStr ? `<div class="payload-preview">${pStr}</div>` : ''}
+                        </div>`;
+                });
+                html += `</div></div>`;
+            });
+            container.innerHTML = html;
+        }
+
+        async function loadDecisions() {
+            try {
+                const res = await fetch('/api/observability/decisions');
+                const data = await res.json();
+                rawDecisions = data.decisions || [];
+                renderDecisions();
+                document.getElementById('kpi-decisions').innerText = rawDecisions.length;
+            } catch (e) {
+                console.error("Decisions error:", e);
+            }
+        }
+
+        function renderDecisions() {
+            const container = document.getElementById('decisions-container');
+            const q = (document.getElementById('filterInput').value || '').trim().toLowerCase();
+            let filtered = rawDecisions;
+            if (q) {
+                filtered = rawDecisions.filter(d => 
+                    (d.decision_id || '').toLowerCase().includes(q) ||
+                    (d.topic || '').toLowerCase().includes(q) ||
+                    (d.problem || '').toLowerCase().includes(q) ||
+                    (d.chosen_option || '').toLowerCase().includes(q)
+                );
+            }
+            document.getElementById('decision-count-badge').innerText = filtered.length;
+
+            if (!filtered.length) {
+                container.innerHTML = '<div style="color: var(--text-muted); text-align: center; padding: 24px;">Keine Entscheidungs-Datensätze gefunden.</div>';
+                return;
+            }
+
+            let html = '';
+            filtered.forEach(d => {
+                let hist = d.history || [];
+                let versionsHtml = hist.map((v, i) => `
+                    <span class="badge ${i === hist.length - 1 ? 'badge-purple' : 'badge-info'}" style="font-size: 0.7rem;">
+                        v${v.version || i+1}: ${v.phase || 'logged'}
+                    </span>
+                `).join('<span class="flow-arrow">➔</span>');
+
+                html += `
+                <div class="timeline-group-card" style="border-left: 3px solid #8b5cf6;">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
+                        <div>
+                            <div style="font-weight: 700; color: #f3f4f6; font-size: 0.9rem;">${d.topic || 'Entscheidung'}</div>
+                            <div style="font-size: 0.76rem; color: #94a3b8; margin-top: 2px;">ID: <code>${d.decision_id}</code></div>
+                        </div>
+                        <span class="badge badge-purple">🔒 v${d.latest_version || 1} Immutabel</span>
+                    </div>
+
+                    <div style="font-size: 0.8rem; color: #cbd5e1; margin-top: 4px; background: rgba(0,0,0,0.25); padding: 8px; border-radius: 6px;">
+                        <div style="margin-bottom: 3px;"><strong>Problem:</strong> ${d.problem || '-'}</div>
+                        <div style="color: #34d399;"><strong>Gewählte Option:</strong> ${d.chosen_option || '-'}</div>
+                    </div>
+
+                    <div class="decision-history-flow">
+                        <span>Lebenszyklus:</span>
+                        ${versionsHtml}
+                    </div>
+                </div>`;
+            });
+            container.innerHTML = html;
+        }
+
+        async function loadTrust() {
+            try {
+                const res = await fetch('/api/observability/trust_history');
+                const data = await res.json();
+                rawTrust = data.items || [];
+                renderTrust();
+                document.getElementById('kpi-trust').innerText = rawTrust.length;
+            } catch (e) {
+                console.error("Trust error:", e);
+            }
+        }
+
+        function renderTrust() {
+            const container = document.getElementById('trust-container');
+            const q = (document.getElementById('filterInput').value || '').trim().toLowerCase();
+            let filtered = rawTrust;
+            if (q) {
+                filtered = rawTrust.filter(t => 
+                    (t.source_id || '').toLowerCase().includes(q) ||
+                    (t.domain || '').toLowerCase().includes(q) ||
+                    (t.source_type || '').toLowerCase().includes(q)
+                );
+            }
+            document.getElementById('trust-count-badge').innerText = filtered.length;
+
+            if (!filtered.length) {
+                container.innerHTML = '<div style="color: var(--text-muted); text-align: center; padding: 24px;">Keine Trust-Scores registriert.</div>';
+                return;
+            }
+
+            let html = `
+            <table class="tele-table">
+                <thead>
+                    <tr>
+                        <th>Quelle</th>
+                        <th>Domäne</th>
+                        <th>Zuverlässigkeit</th>
+                        <th>Validierung</th>
+                        <th>Trust-Score</th>
+                    </tr>
+                </thead>
+                <tbody>`;
+
+            filtered.forEach(t => {
+                let conf = parseFloat(t.final_confidence || 0);
+                let scoreColor = conf >= 0.85 ? '#34d399' : (conf >= 0.5 ? '#fbbf24' : '#f87171');
+                let barWidth = Math.round(conf * 100);
+
+                html += `
+                <tr>
+                    <td>
+                        <div style="font-weight: 600;"><code>${t.source_id}</code></div>
+                        <div style="font-size: 0.72rem; color: #64748b;">${t.source_type || 'source'}</div>
+                    </td>
+                    <td><span class="badge badge-info">${t.domain || 'code'}</span></td>
+                    <td>
+                        <div class="trust-metric-bar">
+                            <span style="font-size: 0.78rem; font-weight: 600; width: 32px;">${Math.round(t.source_reliability * 100)}%</span>
+                            <div class="trust-meter-track">
+                                <div class="trust-meter-fill" style="width: ${Math.round(t.source_reliability * 100)}%; background: #60a5fa;"></div>
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="trust-metric-bar">
+                            <span style="font-size: 0.78rem; font-weight: 600; width: 32px;">${Math.round(t.execution_validation * 100)}%</span>
+                            <div class="trust-meter-track">
+                                <div class="trust-meter-fill" style="width: ${Math.round(t.execution_validation * 100)}%; background: #c084fc;"></div>
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <strong style="color: ${scoreColor}; font-size: 1rem; width: 38px;">${conf.toFixed(2)}</strong>
+                            <div class="trust-meter-track" style="width: 70px;">
+                                <div class="trust-meter-fill" style="width: ${barWidth}%; background: ${scoreColor};"></div>
+                            </div>
+                        </div>
+                    </td>
+                </tr>`;
+            });
+
+            html += `</tbody></table>`;
+            container.innerHTML = html;
+        }
+
+        async function loadAudits() {
+            try {
+                const res = await fetch('/api/observability/capability_audits');
+                const data = await res.json();
+                rawAudits = data.audits || [];
+                renderAudits();
+                document.getElementById('kpi-audits').innerText = rawAudits.length;
+            } catch (e) {
+                console.error("Audits error:", e);
+            }
+        }
+
+        function renderAudits() {
+            const container = document.getElementById('audits-container');
+            const q = (document.getElementById('filterInput').value || '').trim().toLowerCase();
+            let filtered = rawAudits;
+            if (q) {
+                filtered = rawAudits.filter(a => {
+                    let p = a.payload || {};
+                    if (typeof p === 'string') { try { p = JSON.parse(p); } catch(e) {} }
+                    return (a.source_agent || '').toLowerCase().includes(q) ||
+                           (p.target_agent_role || '').toLowerCase().includes(q) ||
+                           (p.capability_id || '').toLowerCase().includes(q);
+                });
+            }
+            document.getElementById('audit-count-badge').innerText = filtered.length;
+
+            if (!filtered.length) {
+                container.innerHTML = '<div style="color: var(--text-muted); text-align: center; padding: 24px;">Keine Rechte-Prüfungen aufgezeichnet.</div>';
+                return;
+            }
+
+            let html = `
+            <table class="tele-table">
+                <thead>
+                    <tr>
+                        <th>Zeit</th>
+                        <th>Agent</th>
+                        <th>Capability</th>
+                        <th>Risiko</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>`;
+
+            filtered.forEach(a => {
+                let p = a.payload || {};
+                if (typeof p === 'string') {
+                    try { p = JSON.parse(p); } catch(e) { p = {}; }
+                }
+                const isAllowed = a.event_type === 'capability.checked';
+                const risk = (p.risk_category || 'medium').toLowerCase();
+                const riskBadge = risk === 'high' ? 'badge-danger' : (risk === 'low' ? 'badge-success' : 'badge-warning');
+                const agent = p.target_agent_role || a.source_agent || 'unknown';
+
+                html += `
+                <tr>
+                    <td style="color: #94a3b8; font-size: 0.74rem;">${formatTs(a.timestamp)}</td>
+                    <td>
+                        <span class="badge badge-purple" style="font-size: 0.72rem;">👤 ${agent}</span>
+                    </td>
+                    <td>
+                        <code>${p.capability_id || '-'}</code>
+                    </td>
+                    <td>
+                        <span class="badge ${riskBadge}">${risk.toUpperCase()}</span>
+                    </td>
+                    <td>
+                        <span class="badge ${isAllowed ? 'badge-success' : 'badge-danger'}">
+                            ${isAllowed ? '✓ ALLOWED' : '✕ DENIED'}
+                        </span>
+                    </td>
+                </tr>`;
+            });
+
+            html += `</tbody></table>`;
+            container.innerHTML = html;
+        }
+
+        function applyFilter() {
+            renderTimeline();
+            renderDecisions();
+            renderTrust();
+            renderAudits();
+        }
+
+        async function refreshAll() {
+            const spinner = document.getElementById('refreshSpinner');
+            if (spinner) spinner.style.animation = 'spin 0.6s linear infinite';
+            await Promise.all([
+                loadTimeline(),
+                loadDecisions(),
+                loadTrust(),
+                loadAudits()
+            ]);
+            if (spinner) spinner.style.animation = '';
+        }
+
+        function toggleAutoRefresh() {
+            isAutoRefresh = !isAutoRefresh;
+            const text = document.getElementById('autoRefreshText');
+            const dot = document.getElementById('autoRefreshDot');
+            if (isAutoRefresh) {
+                text.innerText = 'Live (5s)';
+                dot.style.display = 'inline-block';
+                startAutoRefresh();
+            } else {
+                text.innerText = 'Pausiert';
+                dot.style.display = 'none';
+                clearInterval(autoRefreshTimer);
+            }
+        }
+
+        function startAutoRefresh() {
+            clearInterval(autoRefreshTimer);
+            autoRefreshTimer = setInterval(() => {
+                if (isAutoRefresh) {
+                    refreshAll();
+                }
+            }, 5000);
+        }
+
+        window.onload = function() {
+            refreshAll();
+            startAutoRefresh();
+        };
+    </script>
+</body>
+</html>

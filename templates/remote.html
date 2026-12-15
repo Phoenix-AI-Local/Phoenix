@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="de">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phoenix Remote Lab - Phoenix AI</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Fira+Code:wght@400;500&display=swap">
+    <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='agent.css') }}?v=11">
+    <link rel="stylesheet" href="{{ url_for('static', filename='remote.css') }}?v=11">
+</head>
+<body>
+    {% include 'topbar.html' %}
+
+    <div class="page-container" style="max-width: 1700px; padding: 20px 24px;">
+        <!-- PAGE HERO -->
+        <div class="page-hero">
+            <div class="page-hero-title">
+                <h1>🌐 Remote Lab & Tool Access</h1>
+                <div class="page-hero-subtitle">Remote SSH/RDP Execution, Host-Profilverwaltung und Allowlist Tool-Audit</div>
+                <div class="hero-badges-row" style="margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap;">
+                    <span class="badge badge-success"><span class="pulse-circle"></span> Remote Bridge: BEREIT</span>
+                    <span class="badge badge-info">SSH Key Authentication</span>
+                    <span class="badge badge-purple">Tool Audit Trail</span>
+                </div>
+            </div>
+            <div id="status" class="badge badge-info" style="font-size: 0.85rem; padding: 8px 14px;">Bereit.</div>
+        </div>
+
+    <main class="grid">
+        <section class="card">
+            <h2>Profil</h2>
+            <div class="row">
+                <label for="profile-type">Typ</label>
+                <select id="profile-type">
+                    <option value="ssh" selected>SSH</option>
+                    <option value="rdp">RDP</option>
+                </select>
+            </div>
+            <div class="row">
+                <label for="profile-name">Name</label>
+                <input id="profile-name" type="text" placeholder="z. B. Heimserver">
+            </div>
+            <div class="row">
+                <label for="profile-host">Host</label>
+                <input id="profile-host" type="text" placeholder="192.168.178.20">
+            </div>
+            <div class="row">
+                <label for="profile-port">Port</label>
+                <input id="profile-port" type="number" value="22" min="1" max="65535">
+            </div>
+            <div class="row">
+                <label for="profile-user">Benutzer</label>
+                <input id="profile-user" type="text" placeholder="optional">
+            </div>
+            <div class="row">
+                <label for="profile-key">SSH Key Pfad</label>
+                <input id="profile-key" type="text" placeholder="optional, z. B. C:\\Users\\...\\id_rsa">
+            </div>
+            <div class="row actions-row">
+                <button id="save-profile-btn" type="button">Profil speichern</button>
+                <button id="ssh-test-btn" type="button" class="secondary">SSH Test</button>
+                <button id="rdp-launch-btn" type="button" class="secondary">RDP oeffnen</button>
+            </div>
+            <div class="row">
+                <label for="ssh-command">SSH Command</label>
+                <input id="ssh-command" type="text" placeholder="z. B. uname -a">
+            </div>
+            <div class="row actions-row">
+                <button id="ssh-exec-btn" type="button">Command ausfuehren</button>
+            </div>
+            <pre id="output" class="raw"></pre>
+        </section>
+
+        <section class="card">
+            <h2>Tool Status</h2>
+            <div id="tools-meta" class="meta">Lade...</div>
+            <div class="row actions-row">
+                <button id="local-ssh-status-btn" type="button" class="secondary">SSH lokal pruefen</button>
+                <button id="local-ssh-setup-btn" type="button">SSH lokal einrichten</button>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Tool</th>
+                        <th>Status</th>
+                        <th>Pfad</th>
+                    </tr>
+                </thead>
+                <tbody id="tools-rows"></tbody>
+            </table>
+            <pre id="local-ssh-output" class="raw"></pre>
+        </section>
+
+        <section class="card">
+            <h2>SSH Allowlist</h2>
+            <div class="row">
+                <label>
+                    <input id="allow-enabled" type="checkbox"> Allowlist aktivieren
+                </label>
+            </div>
+            <div class="row">
+                <label for="allow-entries">Erlaubte Hosts/Netze (eine Zeile pro Eintrag)</label>
+                <textarea id="allow-entries" rows="6" placeholder="192.168.178.0/24&#10;server.local&#10;10.0.0.5"></textarea>
+            </div>
+            <div class="row actions-row">
+                <button id="allow-save-btn" type="button">Allowlist speichern</button>
+                <button id="allow-load-btn" type="button" class="secondary">Allowlist laden</button>
+            </div>
+        </section>
+
+        <section class="card">
+            <h2>Audit (Remote)</h2>
+            <div class="row actions-row">
+                <label for="audit-limit">Limit</label>
+                <select id="audit-limit">
+                    <option value="20">20</option>
+                    <option value="50" selected>50</option>
+                    <option value="100">100</option>
+                    <option value="200">200</option>
+                </select>
+                <button id="audit-load-btn" type="button" class="secondary">Neu laden</button>
+            </div>
+            <pre id="audit-output" class="raw"></pre>
+        </section>
+    </main>
+
+    <section class="card wide">
+        <h2>Profile</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Typ</th>
+                    <th>Host</th>
+                    <th>Port</th>
+                    <th>User</th>
+                    <th>Aktion</th>
+                </tr>
+            </thead>
+            <tbody id="profiles-rows"></tbody>
+        </table>
+    </section>
+    </div>
+
+    <script>
+        const statusEl = document.getElementById("status");
+        const outEl = document.getElementById("output");
+        const auditOutEl = document.getElementById("audit-output");
+        const toolsMetaEl = document.getElementById("tools-meta");
+        const toolsRowsEl = document.getElementById("tools-rows");
+        const profilesRowsEl = document.getElementById("profiles-rows");
+        const allowEnabledEl = document.getElementById("allow-enabled");
+        const allowEntriesEl = document.getElementById("allow-entries");
+        const localSshOutEl = document.getElementById("local-ssh-output");
+
+        const form = {
+            type: document.getElementById("profile-type"),
+            name: document.getElementById("profile-name"),
+            host: document.getElementById("profile-host"),
+            port: document.getElementById("profile-port"),
+            user: document.getElementById("profile-user"),
+            key: document.getElementById("profile-key"),
+            command: document.getElementById("ssh-command"),
+        };
+
+        function setStatus(text, isError = false) {
+            statusEl.textContent = text;
+            statusEl.className = isError ? "status error" : "status";
+        }
+
+        function esc(v) {
+            return String(v == null ? "" : v)
+                .replaceAll("&", "&amp;")
+                .replaceAll("<", "&lt;")
+                .replaceAll(">", "&gt;");
+        }
+
+        async function api(url, options) {
+            const res = await fetch(url, options);
+            const data = await res.json();
+            if (!res.ok || !data.ok) {
+                throw new Error(data.error || ("HTTP " + res.status));
+            }
+            return data;
+        }
+
+        function payloadFromForm() {
+            return {
+                type: (form.type.value || "ssh").trim().toLowerCase(),
+                name: (form.name.value || "").trim(),
+                host: (form.host.value || "").trim(),
+                port: Number(form.port.value || "0"),
+                username: (form.user.value || "").trim(),
+                key_path: (form.key.value || "").trim(),
+                command: (form.command.value || "").trim(),
+            };
+        }
+
+        function fillForm(profile) {
+            form.type.value = profile.type || "ssh";
+            form.name.value = profile.name || "";
+            form.host.value = profile.host || "";
+            form.port.value = Number(profile.port || (profile.type === "rdp" ? 3389 : 22));
+            form.user.value = profile.username || "";
+            form.key.value = profile.key_path || "";
+        }
+
+        function applyPortDefault() {
+            const t = (form.type.value || "ssh").toLowerCase();
+            if (t === "rdp" && Number(form.port.value || "0") === 22) form.port.value = "3389";
+            if (t === "ssh" && Number(form.port.value || "0") === 3389) form.port.value = "22";
+        }
+
+        function renderTools(data) {
+            const ssh = data.ssh || {};
+            const rdp = data.rdp || {};
+            toolsRowsEl.innerHTML = "";
+            const rows = [
+                { tool: "ssh", ok: !!ssh.ok, path: ssh.path || "-" },
+                { tool: "rdp-client", ok: !!rdp.ok, path: rdp.path || "-" },
+            ];
+            for (const row of rows) {
+                const tr = document.createElement("tr");
+                tr.innerHTML = `
+                    <td>${esc(row.tool)}</td>
+                    <td>${row.ok ? "<span class='ok'>ok</span>" : "<span class='bad'>missing</span>"}</td>
+                    <td>${esc(row.path)}</td>
+                `;
+                toolsRowsEl.appendChild(tr);
+            }
+            toolsMetaEl.textContent = `Platform: ${esc(data.platform || "-")} | SSH: ${ssh.ok ? "ok" : "missing"} | RDP: ${rdp.ok ? "ok" : "missing"}`;
+        }
+
+        function renderProfiles(items) {
+            profilesRowsEl.innerHTML = "";
+            for (const p of (items || [])) {
+                const tr = document.createElement("tr");
+                tr.innerHTML = `
+                    <td>${esc(p.name)}</td>
+                    <td>${esc(p.type)}</td>
+                    <td>${esc(p.host)}</td>
+                    <td>${Number(p.port || 0)}</td>
+                    <td>${esc(p.username || "-")}</td>
+                    <td>
+                        <button type="button" data-id="${esc(p.id)}" data-act="use">Nutzen</button>
+                        <button type="button" data-id="${esc(p.id)}" data-act="del" class="secondary">Loeschen</button>
+                    </td>
+                `;
+                profilesRowsEl.appendChild(tr);
+            }
+        }
+
+        function renderAudit(items) {
+            const lines = [];
+            for (const it of (items || [])) {
+                const ts = it.ts ? new Date(Number(it.ts) * 1000).toISOString() : "-";
+                const host = it.host || "-";
+                const kind = it.kind || "-";
+                const ok = it.ok === true ? "ok" : "fail";
+                const detail = it.error || (`rc=${it.returncode != null ? it.returncode : "-"}`);
+                lines.push(`[${ts}] ${kind} host=${host} ${ok} ${detail}`);
+            }
+            auditOutEl.textContent = lines.join("\n");
+        }
+
+        async function loadTools() {
+            const data = await api("/api/remote/tools");
+            renderTools(data);
+        }
+
+        async function loadLocalSshStatus() {
+            const data = await api("/api/remote/local_ssh/status");
+            localSshOutEl.textContent = JSON.stringify(data, null, 2);
+        }
+
+        async function setupLocalSsh() {
+            const data = await api("/api/remote/local_ssh/setup", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ actor: "remote-ui" }),
+            });
+            localSshOutEl.textContent = JSON.stringify(data, null, 2);
+        }
+
+        async function loadProfiles() {
+            const data = await api("/api/remote/profiles");
+            renderProfiles(data.items || []);
+            window.__remoteProfiles = data.items || [];
+        }
+
+        async function loadAllowlist() {
+            const data = await api("/api/remote/allowlist");
+            allowEnabledEl.checked = !!data.enabled;
+            allowEntriesEl.value = (data.entries || []).join("\n");
+        }
+
+        async function saveAllowlist() {
+            const entries = (allowEntriesEl.value || "").split(/\r?\n/).map(v => v.trim()).filter(Boolean);
+            const data = await api("/api/remote/allowlist", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ enabled: !!allowEnabledEl.checked, entries }),
+            });
+            outEl.textContent = JSON.stringify(data, null, 2);
+            setStatus("Allowlist gespeichert.");
+        }
+
+        async function loadAudit() {
+            const limit = Number(document.getElementById("audit-limit").value || "50");
+            const data = await api(`/api/remote/audit?limit=${encodeURIComponent(String(limit))}`);
+            renderAudit(data.items || []);
+        }
+
+        async function saveProfile() {
+            const payload = payloadFromForm();
+            const data = await api("/api/remote/profiles/upsert", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload),
+            });
+            outEl.textContent = JSON.stringify(data, null, 2);
+            await loadProfiles();
+            setStatus("Profil gespeichert.");
+        }
+
+        async function testSsh() {
+            const payload = payloadFromForm();
+            const data = await api("/api/remote/ssh/test", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    host: payload.host,
+                    port: payload.port || 22,
+                    username: payload.username,
+                    key_path: payload.key_path,
+                    timeout_s: 5,
+                }),
+            });
+            outEl.textContent = JSON.stringify(data, null, 2);
+            setStatus("SSH Test abgeschlossen.");
+        }
+
+        async function execSsh() {
+            const payload = payloadFromForm();
+            const data = await api("/api/remote/ssh/exec", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    host: payload.host,
+                    port: payload.port || 22,
+                    username: payload.username,
+                    key_path: payload.key_path,
+                    timeout_s: 15,
+                    command: payload.command,
+                    actor: "remote-ui",
+                }),
+            });
+            outEl.textContent = JSON.stringify(data, null, 2);
+            await loadAudit();
+            setStatus(data.ok ? "Command abgeschlossen." : "Command fehlgeschlagen.", !data.ok);
+        }
+
+        async function launchRdp() {
+            const payload = payloadFromForm();
+            const data = await api("/api/remote/rdp/launch", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    host: payload.host,
+                    port: payload.port || 3389,
+                    username: payload.username,
+                }),
+            });
+            outEl.textContent = JSON.stringify(data, null, 2);
+            setStatus("RDP gestartet.");
+        }
+
+        profilesRowsEl.addEventListener("click", async (ev) => {
+            const btn = ev.target.closest("button[data-id]");
+            if (!btn) return;
+            const id = btn.getAttribute("data-id") || "";
+            const act = btn.getAttribute("data-act") || "";
+            const items = window.__remoteProfiles || [];
+            if (act === "use") {
+                const found = items.find((x) => String(x.id) === String(id));
+                if (found) {
+                    fillForm(found);
+                    setStatus(`Profil geladen: ${found.name}`);
+                }
+                return;
+            }
+            if (act === "del") {
+                const ok = window.confirm("Profil wirklich loeschen?");
+                if (!ok) return;
+                const data = await api("/api/remote/profiles/delete", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ id }),
+                });
+                outEl.textContent = JSON.stringify(data, null, 2);
+                await loadProfiles();
+                setStatus("Profil geloescht.");
+            }
+        });
+
+        document.getElementById("refresh-tools-btn").addEventListener("click", async () => {
+            try {
+                await loadTools();
+                setStatus("Tools aktualisiert.");
+            } catch (e) {
+                setStatus("Tools Fehler: " + e.message, true);
+            }
+        });
+
+        document.getElementById("local-ssh-status-btn").addEventListener("click", async () => {
+            try {
+                await loadLocalSshStatus();
+                setStatus("Lokaler SSH-Status geladen.");
+            } catch (e) {
+                setStatus("Lokaler SSH-Status Fehler: " + e.message, true);
+            }
+        });
+
+        document.getElementById("local-ssh-setup-btn").addEventListener("click", async () => {
+            try {
+                const yes = window.confirm("OpenSSH Server lokal einrichten? Das kann Admin-Rechte benoetigen.");
+                if (!yes) return;
+                await setupLocalSsh();
+                await loadLocalSshStatus();
+                setStatus("Lokaler SSH-Setup abgeschlossen.");
+            } catch (e) {
+                setStatus("Lokaler SSH-Setup Fehler: " + e.message, true);
+            }
+        });
+
+        document.getElementById("refresh-profiles-btn").addEventListener("click", async () => {
+            try {
+                await loadProfiles();
+                setStatus("Profile geladen.");
+            } catch (e) {
+                setStatus("Profile Fehler: " + e.message, true);
+            }
+        });
+
+        document.getElementById("refresh-audit-btn").addEventListener("click", async () => {
+            try {
+                await loadAudit();
+                setStatus("Audit geladen.");
+            } catch (e) {
+                setStatus("Audit Fehler: " + e.message, true);
+            }
+        });
+
+        document.getElementById("save-profile-btn").addEventListener("click", async () => {
+            try {
+                await saveProfile();
+            } catch (e) {
+                setStatus("Save Fehler: " + e.message, true);
+            }
+        });
+
+        document.getElementById("ssh-test-btn").addEventListener("click", async () => {
+            try {
+                await testSsh();
+            } catch (e) {
+                setStatus("SSH Test Fehler: " + e.message, true);
+            }
+        });
+
+        document.getElementById("ssh-exec-btn").addEventListener("click", async () => {
+            try {
+                await execSsh();
+            } catch (e) {
+                setStatus("SSH Exec Fehler: " + e.message, true);
+            }
+        });
+
+        document.getElementById("rdp-launch-btn").addEventListener("click", async () => {
+            try {
+                await launchRdp();
+            } catch (e) {
+                setStatus("RDP Fehler: " + e.message, true);
+            }
+        });
+
+        document.getElementById("allow-load-btn").addEventListener("click", async () => {
+            try {
+                await loadAllowlist();
+                setStatus("Allowlist geladen.");
+            } catch (e) {
+                setStatus("Allowlist Fehler: " + e.message, true);
+            }
+        });
+
+        document.getElementById("allow-save-btn").addEventListener("click", async () => {
+            try {
+                await saveAllowlist();
+            } catch (e) {
+                setStatus("Allowlist Save Fehler: " + e.message, true);
+            }
+        });
+
+        document.getElementById("audit-load-btn").addEventListener("click", async () => {
+            try {
+                await loadAudit();
+                setStatus("Audit geladen.");
+            } catch (e) {
+                setStatus("Audit Fehler: " + e.message, true);
+            }
+        });
+
+        form.type.addEventListener("change", applyPortDefault);
+
+        (async () => {
+            try {
+                await loadTools();
+                await loadLocalSshStatus();
+                await loadProfiles();
+                await loadAllowlist();
+                await loadAudit();
+                setStatus("Remote Lab bereit.");
+            } catch (e) {
+                setStatus("Initialisierung fehlgeschlagen: " + e.message, true);
+            }
+        })();
+    </script>
+</body>
+</html>

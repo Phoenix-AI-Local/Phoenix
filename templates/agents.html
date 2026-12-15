@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="de">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phoenix - Multi-Agent Studio & Factory</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}?v=12">
+    <style>
+        .voice-btn {
+            background: linear-gradient(135deg, #f97316, #ef4444);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.85rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 14px rgba(239, 68, 68, 0.3);
+            transition: all 0.2s ease;
+        }
+        .voice-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 18px rgba(239, 68, 68, 0.4);
+        }
+        .voice-btn.listening {
+            animation: pulse-red 1.2s infinite;
+        }
+        @keyframes pulse-red {
+            0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+            70% { box-shadow: 0 0 0 12px rgba(239, 68, 68, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+        .dispatch-box {
+            display: flex;
+            gap: 12px;
+            align-items: stretch;
+            flex-wrap: wrap;
+        }
+        .dispatch-box input {
+            flex: 1;
+            min-width: 280px;
+        }
+        .agent-role-card {
+            cursor: pointer;
+        }
+        .agent-role-card:hover .agent-role-title {
+            color: #60a5fa;
+        }
+    </style>
+</head>
+<body>
+
+    {% include 'topbar.html' %}
+
+    <!-- MAIN PAGE CONTAINER -->
+    <div class="page-container">
+
+        <!-- PAGE HERO -->
+        <div class="page-hero">
+            <div class="page-hero-title">
+                <h1>🤖 Multi-Agent Studio & Agent Factory</h1>
+                <div class="page-hero-subtitle">Autonomes Routing der Decision Engine, 18 spezialisierte Kern-Agenten & dynamische Sandbox-Synthese</div>
+                <div class="hero-badges-row" style="margin-top: 8px;">
+                    <span class="badge badge-success"><span class="pulse-circle"></span> Engine: INTENT_ROUTER_V2</span>
+                    <span class="badge badge-info">Rollen: 18 AKTIV</span>
+                    <span class="badge badge-purple">Sandbox: ISOLIERT</span>
+                </div>
+            </div>
+
+            <div class="hero-actions-row">
+                <button id="voice-control-btn" class="voice-btn" type="button">🎙️ Sprachsteuerung</button>
+            </div>
+        </div>
+
+        <!-- TWO-COLUMN STUDIO LAYOUT -->
+        <div class="studio-layout">
+
+            <!-- LEFT COLUMN: ROUTER & CORE AGENTS -->
+            <div class="studio-column">
+
+                <!-- INTENT ROUTER -->
+                <div class="glass-panel">
+                    <div class="glass-panel-header">
+                        <div class="glass-panel-title">
+                            <span style="color: #60a5fa;">⚡ Decision Engine Intent Router</span>
+                            <span class="badge badge-info">Echtzeit-Routing</span>
+                        </div>
+                    </div>
+                    <div class="glass-panel-body">
+                        <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 4px;">
+                            Gib eine beliebige Anweisung oder Frage ein, um die autonome Absichtserkennung und dynamische Agenten-Zuweisung zu prüfen:
+                        </p>
+                        <div class="dispatch-box">
+                            <input id="dispatch-prompt" type="text" class="form-control" placeholder="z. B. Baue einen neuen Agenten für Kubernetes-Deployments oder fixe den Syntaxfehler...">
+                            <button id="dispatch-btn" type="button" class="btn btn-primary" style="white-space: nowrap;">
+                                🎯 Intent analysieren & zuweisen
+                            </button>
+                        </div>
+                        <div id="dispatch-result" style="display: none; margin-top: 10px;"></div>
+                    </div>
+                </div>
+
+                <!-- CORE AGENTS GRID -->
+                <div class="glass-panel">
+                    <div class="glass-panel-header">
+                        <div class="glass-panel-title">
+                            <span style="color: #c084fc;">🛡️ Registrierte Kern-Agenten</span>
+                            <span class="badge badge-purple" id="core-roles-count">18 Rollen</span>
+                        </div>
+                        <span style="font-size: 0.78rem; color: var(--text-muted);">Klick auf Karte befüllt Router</span>
+                    </div>
+                    <div class="glass-panel-body">
+                        <div id="core-roles-grid" class="agent-roles-grid">
+                            <div style="color: var(--text-muted); padding: 20px; text-align: center;">Lade Agenten-Rollen...</div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- RIGHT COLUMN: FACTORY & DYNAMIC AGENTS -->
+            <div class="studio-column">
+
+                <!-- AGENT FACTORY -->
+                <div class="glass-panel">
+                    <div class="glass-panel-header">
+                        <div class="glass-panel-title">
+                            <span style="color: #fbbf24;">⭐ Agent Factory</span>
+                            <span class="badge badge-warning">Synthese</span>
+                        </div>
+                    </div>
+                    <div class="glass-panel-body">
+                        <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 12px;">
+                            Erstelle einen neuen Agenten-Entwurf zur automatischen Evaluierung in der isolierten Sandbox:
+                        </p>
+
+                        <div class="form-group">
+                            <label>Agent Name</label>
+                            <input id="factory-name" type="text" class="form-control" placeholder="z. B. sql_optimizer">
+                        </div>
+
+                        <div class="form-group">
+                            <label>Rolle & Domäne</label>
+                            <input id="factory-role" type="text" class="form-control" placeholder="z. B. Datenbank-Performance Spezialist">
+                        </div>
+
+                        <div class="form-group">
+                            <label>System Prompt</label>
+                            <textarea id="factory-prompt" class="form-control" rows="3" placeholder="Du bist ein spezialisierter Agent für..."></textarea>
+                        </div>
+
+                        <button id="factory-create-btn" type="button" class="btn btn-purple" style="width: 100%; margin-top: 6px;">
+                            ✨ Agenten als Draft erstellen
+                        </button>
+                    </div>
+                </div>
+
+                <!-- DYNAMIC AGENTS -->
+                <div class="glass-panel">
+                    <div class="glass-panel-header">
+                        <div class="glass-panel-title">
+                            <span style="color: #34d399;">🧪 Dynamische Agenten</span>
+                            <span class="badge badge-success" id="dyn-count-badge">0</span>
+                        </div>
+                        <button onclick="loadDynamicAgents()" class="btn btn-sm" style="background: rgba(255,255,255,0.06); color: #94a3b8; border: 1px solid var(--border-color);">🔄</button>
+                    </div>
+                    <div class="glass-panel-body" id="dynamic-agents-list">
+                        <div style="color: var(--text-muted); padding: 16px; text-align: center;">Lade dynamische Agenten...</div>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- JAVASCRIPT -->
+    <script>
+    (() => {
+        const els = {
+            rolesGrid: document.getElementById('core-roles-grid'),
+            rolesCount: document.getElementById('core-roles-count'),
+            dispatchPrompt: document.getElementById('dispatch-prompt'),
+            dispatchBtn: document.getElementById('dispatch-btn'),
+            dispatchResult: document.getElementById('dispatch-result'),
+            factoryName: document.getElementById('factory-name'),
+            factoryRole: document.getElementById('factory-role'),
+            factoryPrompt: document.getElementById('factory-prompt'),
+            factoryCreateBtn: document.getElementById('factory-create-btn'),
+            dynamicAgentsList: document.getElementById('dynamic-agents-list'),
+            dynCountBadge: document.getElementById('dyn-count-badge'),
+            voiceBtn: document.getElementById('voice-control-btn'),
+        };
+
+        const agentIcons = {
+            agent_factory: '🏭',
+            capability_manager: '🛡️',
+            coding_agent: '💻',
+            context_agent: '📂',
+            conversation_agent: '💬',
+            critic_agent: '🧐',
+            debug_agent: '🐛',
+            knowledge_agent: '📚',
+            learning_agent: '🧠',
+            memory_agent: '💾',
+            observer_agent: '🔭',
+            orchestrator_agent: '🎼',
+            planner_agent: '🗺️',
+            research_agent: '🔍',
+            security_agent: '🔐',
+            self_improvement_agent: '⚡',
+            testing_agent: '🧪',
+            tool_agent: '🛠️'
+        };
+
+        async function api(url, options = {}) {
+            const resp = await fetch(url, { headers: { 'Content-Type': 'application/json' }, ...options });
+            const data = await resp.json().catch(() => ({}));
+            if (!resp.ok) throw new Error(data.error || `HTTP ${resp.status}`);
+            return data;
+        }
+
+        async function loadRoles() {
+            try {
+                const res = await api('/api/agent/roles');
+                const roles = res.roles || {};
+                const keys = Object.keys(roles);
+                if (els.rolesCount) els.rolesCount.innerText = keys.length + ' Rollen';
+
+                els.rolesGrid.innerHTML = Object.entries(roles).map(([name, desc]) => {
+                    const icon = agentIcons[name] || '🤖';
+                    return `
+                    <div class="agent-role-card" onclick="selectAgentPrompt('${name}')">
+                        <div class="agent-role-header">
+                            <span class="agent-role-title">${icon} ${name}</span>
+                            <span class="badge badge-success">● Aktiv</span>
+                        </div>
+                        <div class="agent-role-desc">${desc}</div>
+                    </div>`;
+                }).join('');
+            } catch (err) {
+                els.rolesGrid.innerHTML = `<div style="color: #f87171; padding: 10px;">Fehler beim Laden der Agenten-Rollen: ${err.message}</div>`;
+            }
+        }
+
+        window.selectAgentPrompt = (agentName) => {
+            const samplePrompts = {
+                agent_factory: 'Erstelle einen spezialisierten Agenten für Kubernetes',
+                coding_agent: 'Implementiere einen optimierten Sortieralgorithmus in Python',
+                debug_agent: 'Finde die Ursache für den Fehler in Zeile 42',
+                research_agent: 'Recherchiere die neuesten Best Practices für REST API Design',
+                planner_agent: 'Erstelle einen Schritt-für-Schritt Plan für das nächste Release',
+                testing_agent: 'Führe automatisierte Integrationstests für das Speichermodul durch',
+                self_improvement_agent: 'Starte eine Selbstreparatur und Performance-Analyse',
+                memory_agent: 'Rufe die letzten Kontext-Informationen aus dem Gedächtnis ab',
+                tool_agent: 'Führe einen Dateisystem-Scan auf dem F: Laufwerk durch',
+                security_agent: 'Überprüfe die Integrität der Constitution und Replay-Logs'
+            };
+            els.dispatchPrompt.value = samplePrompts[agentName] || `Prüfe die Aufgaben für ${agentName}`;
+            els.dispatchBtn.click();
+        };
+
+        async function loadDynamicAgents() {
+            try {
+                const res = await api('/api/agent/factory/list');
+                const items = res.items || [];
+                if (els.dynCountBadge) els.dynCountBadge.innerText = items.length;
+
+                if (!items.length) {
+                    els.dynamicAgentsList.innerHTML = '<div style="color: var(--text-muted); text-align: center; padding: 20px;">Keine dynamischen Agenten vorhanden. Erstelle oben deinen ersten Entwurf!</div>';
+                    return;
+                }
+
+                els.dynamicAgentsList.innerHTML = items.map(item => {
+                    const isOk = item.status === 'active';
+                    const badgeClass = isOk ? 'badge-success' : (item.status === 'draft' ? 'badge-info' : 'badge-warning');
+                    return `
+                    <div style="background: rgba(11, 15, 25, 0.5); border: 1px solid var(--border-color); border-radius: 10px; padding: 12px 14px; margin-bottom: 8px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                            <strong style="color: #f1f5f9;">⭐ ${item.name}</strong>
+                            <span class="badge ${badgeClass}">${item.status.toUpperCase()}</span>
+                        </div>
+                        <div style="font-size: 0.8rem; color: #cbd5e1; margin-bottom: 4px;">Rolle: ${item.role}</div>
+                        <div style="font-size: 0.76rem; color: var(--text-muted); margin-bottom: 8px;">
+                            Trust Score: <strong style="color: #34d399;">${item.trust_score}</strong>
+                        </div>
+                        <button type="button" class="btn btn-sm btn-secondary" style="width: 100%;" onclick="evalAgent('${item.agent_id}')">
+                            🧪 In Sandbox Testen
+                        </button>
+                    </div>`;
+                }).join('');
+            } catch (err) {
+                els.dynamicAgentsList.innerHTML = `<div style="color: #f87171; padding: 10px;">Fehler: ${err.message}</div>`;
+            }
+        }
+
+        window.evalAgent = async (agentId) => {
+            try {
+                const res = await api('/api/agent/factory/evaluate', { method: 'POST', body: JSON.stringify({ agent_id: agentId }) });
+                alert(`Evaluierung abgeschlossen!\nStatus: ${res.status}\nPass Rate: ${Math.round((res.pass_rate || 0) * 100)}%\nTrust Score: ${res.trust_score}`);
+                await loadDynamicAgents();
+            } catch (err) {
+                alert('Evaluierung fehlgeschlagen: ' + err.message);
+            }
+        };
+
+        els.dispatchBtn.addEventListener('click', async () => {
+            const prompt = els.dispatchPrompt.value.trim();
+            if (!prompt) return;
+            els.dispatchResult.style.display = 'block';
+            els.dispatchResult.innerHTML = '<div style="color: var(--text-muted); padding: 12px;">Analysiere Intent & bewerte Routing...</div>';
+
+            try {
+                const res = await api('/api/agent/dispatch', { method: 'POST', body: JSON.stringify({ prompt }) });
+                const icon = agentIcons[res.primary_agent] || '🎯';
+                const confPct = Math.round((res.classification?.confidence || 0) * 100);
+
+                els.dispatchResult.innerHTML = `
+                <div style="background: rgba(30, 41, 64, 0.5); border: 1px solid rgba(59, 130, 246, 0.4); border-radius: 10px; padding: 14px; box-shadow: 0 4px 16px rgba(0,0,0,0.25);">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                        <span style="font-size: 1.05rem; font-weight: 700; color: #fff;">
+                            ${icon} Zugewiesener Agent: <span style="color: #60a5fa;">${res.primary_agent}</span>
+                        </span>
+                        <span class="badge badge-success">Trust: ${res.trust_score}</span>
+                    </div>
+                    <div style="display: flex; gap: 16px; font-size: 0.82rem; color: #cbd5e1; flex-wrap: wrap;">
+                        <div>Intent: <code>${res.classification?.intent || 'general'}</code></div>
+                        <div>Confidence: <strong style="color: #34d399;">${confPct}%</strong></div>
+                        <div>Laufzeit: <span style="color: #94a3b8;">${res.duration_ms} ms</span></div>
+                    </div>
+                </div>`;
+            } catch (err) {
+                els.dispatchResult.innerHTML = `<div style="color: #f87171; padding: 12px; background: rgba(239, 68, 68, 0.1); border-radius: 8px;">Fehler beim Dispatch: ${err.message}</div>`;
+            }
+        });
+
+        els.factoryCreateBtn.addEventListener('click', async () => {
+            const name = els.factoryName.value.trim();
+            const role = els.factoryRole.value.trim();
+            const prompt = els.factoryPrompt.value.trim();
+            if (!name || !role || !prompt) return alert('Bitte alle Felder (Name, Rolle, Prompt) ausfüllen');
+            try {
+                await api('/api/agent/factory/create', { method: 'POST', body: JSON.stringify({ name, role, system_prompt: prompt }) });
+                els.factoryName.value = '';
+                els.factoryRole.value = '';
+                els.factoryPrompt.value = '';
+                await loadDynamicAgents();
+            } catch (err) {
+                alert('Erstellung fehlgeschlagen: ' + err.message);
+            }
+        });
+
+        // Web Speech API Voice Gateway
+        if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            const recognition = new SpeechRecognition();
+            recognition.lang = 'de-DE';
+            recognition.interimResults = false;
+
+            let listening = false;
+            els.voiceBtn.addEventListener('click', () => {
+                if (!listening) {
+                    recognition.start();
+                    listening = true;
+                    els.voiceBtn.classList.add('listening');
+                    els.voiceBtn.textContent = '🔴 Höre zu...';
+                } else {
+                    recognition.stop();
+                    listening = false;
+                    els.voiceBtn.classList.remove('listening');
+                    els.voiceBtn.textContent = '🎙️ Sprachsteuerung';
+                }
+            });
+
+            recognition.onresult = (event) => {
+                const text = event.results[0][0].transcript;
+                els.dispatchPrompt.value = text;
+                listening = false;
+                els.voiceBtn.classList.remove('listening');
+                els.voiceBtn.textContent = '🎙️ Sprachsteuerung';
+                els.dispatchBtn.click();
+            };
+
+            recognition.onerror = () => {
+                listening = false;
+                els.voiceBtn.classList.remove('listening');
+                els.voiceBtn.textContent = '🎙️ Sprachsteuerung';
+            };
+        } else {
+            els.voiceBtn.style.display = 'none';
+        }
+
+        loadRoles();
+        loadDynamicAgents();
+    })();
+    </script>
+</body>
+</html>

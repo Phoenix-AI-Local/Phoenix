@@ -1,0 +1,455 @@
+<!-- UNIFIED PHOENIX AI TOPBAR COMPONENT -->
+<header class="topbar-nav" id="phoenix-topbar">
+    <div class="brand-title">
+        <a href="/" style="display: flex; align-items: center; gap: 8px; text-decoration: none; color: inherit;">
+            <span style="font-size: 1.4rem;">🔥</span> Phoenix AI
+        </a>
+    </div>
+
+    <nav class="nav-links">
+        <!-- DIRECT LINK: DASHBOARD -->
+        <a href="/" class="nav-link" data-route="/">🏠 Dashboard</a>
+
+        <!-- DROPDOWN: GOVERNANCE & OPS -->
+        <div class="nav-dropdown">
+            <button class="nav-link nav-dropdown-toggle" type="button">
+                🛡️ Governance & Ops <span class="dropdown-caret">▾</span>
+            </button>
+            <div class="dropdown-menu">
+                <a href="/governance" class="dropdown-item" data-route="/governance">
+                    <span class="dropdown-icon">🛡️</span>
+                    <div>
+                        <div class="dropdown-title">Governance & Integrität</div>
+                        <div class="dropdown-desc">Event-Bus, Decision Memory & RBAC</div>
+                    </div>
+                </a>
+                <a href="/operations_view" class="dropdown-item" data-route="/operations_view,/operations">
+                    <span class="dropdown-icon">⚡</span>
+                    <div>
+                        <div class="dropdown-title">Operations Center</div>
+                        <div class="dropdown-desc">Aktionen, Self-Healing & Workflows</div>
+                    </div>
+                </a>
+                <a href="/jobs_view" class="dropdown-item" data-route="/jobs_view,/jobs">
+                    <span class="dropdown-icon">⏱️</span>
+                    <div>
+                        <div class="dropdown-title">Job Queue</div>
+                        <div class="dropdown-desc">Asynchrone Tasks & Prioritäten</div>
+                    </div>
+                </a>
+                <a href="/module_status" class="dropdown-item" data-route="/module_status">
+                    <span class="dropdown-icon">🧩</span>
+                    <div>
+                        <div class="dropdown-title">Module Status</div>
+                        <div class="dropdown-desc">Lifecycle, Health & Guards</div>
+                    </div>
+                </a>
+                <a href="/scheduler_view" class="dropdown-item" data-route="/scheduler_view,/scheduler">
+                    <span class="dropdown-icon">⏰</span>
+                    <div>
+                        <div class="dropdown-title">Scheduler & Cron</div>
+                        <div class="dropdown-desc">Zeitgesteuerte Schleifen & Loops</div>
+                    </div>
+                </a>
+            </div>
+        </div>
+
+        <!-- DROPDOWN: AI STUDIOS -->
+        <div class="nav-dropdown">
+            <button class="nav-link nav-dropdown-toggle" type="button">
+                🤖 AI Studios <span class="dropdown-caret">▾</span>
+            </button>
+            <div class="dropdown-menu">
+                <a href="/llm_studio" class="dropdown-item" data-route="/llm_studio">
+                    <span class="dropdown-icon">🧠</span>
+                    <div>
+                        <div class="dropdown-title">LLM Studio</div>
+                        <div class="dropdown-desc">Multi-Provider, Routing & Benchmarks</div>
+                    </div>
+                </a>
+                <a href="/agents_view" class="dropdown-item" data-route="/agents_view,/agents,/agent_factory">
+                    <span class="dropdown-icon">👥</span>
+                    <div>
+                        <div class="dropdown-title">Multi-Agent Ecosystem</div>
+                        <div class="dropdown-desc">18 Rollen, Factory & Dispatcher</div>
+                    </div>
+                </a>
+                <a href="/agent_view" class="dropdown-item" data-route="/agent_view,/agent">
+                    <span class="dropdown-icon">🎯</span>
+                    <div>
+                        <div class="dropdown-title">Agent Studio</div>
+                        <div class="dropdown-desc">Single-Task Agent & Goal Engine</div>
+                    </div>
+                </a>
+                <a href="/coder_view" class="dropdown-item" data-route="/coder_view,/coder">
+                    <span class="dropdown-icon">💻</span>
+                    <div>
+                        <div class="dropdown-title">Coder Studio</div>
+                        <div class="dropdown-desc">Autonomer Programmierer & Diffs</div>
+                    </div>
+                </a>
+                <a href="/sandbox_view" class="dropdown-item" data-route="/sandbox_view,/sandbox">
+                    <span class="dropdown-icon">🧪</span>
+                    <div>
+                        <div class="dropdown-title">Sandbox Lab</div>
+                        <div class="dropdown-desc">Isolierte Code-Ausführung & Runner</div>
+                    </div>
+                </a>
+                <a href="/ide_view" class="dropdown-item" data-route="/ide_view,/ide">
+                    <span class="dropdown-icon">⚡</span>
+                    <div>
+                        <div class="dropdown-title">Desktop Studio IDE</div>
+                        <div class="dropdown-desc">Monaco Editor & File-Explorer</div>
+                    </div>
+                </a>
+            </div>
+        </div>
+
+        <!-- DROPDOWN: KNOWLEDGE & WORKSPACE -->
+        <div class="nav-dropdown">
+            <button class="nav-link nav-dropdown-toggle" type="button">
+                📚 Knowledge & Workspace <span class="dropdown-caret">▾</span>
+            </button>
+            <div class="dropdown-menu">
+                <a href="/knowledge_view" class="dropdown-item" data-route="/knowledge_view,/knowledge">
+                    <span class="dropdown-icon">📚</span>
+                    <div>
+                        <div class="dropdown-title">Knowledge Base</div>
+                        <div class="dropdown-desc">Gelerntes Wissen & Code-Patterns</div>
+                    </div>
+                </a>
+                <a href="/memory_view" class="dropdown-item" data-route="/memory_view,/memory">
+                    <span class="dropdown-icon">🧠</span>
+                    <div>
+                        <div class="dropdown-title">Memory Brain</div>
+                        <div class="dropdown-desc">Persistenter KV-Speicher & Kontext</div>
+                    </div>
+                </a>
+                <a href="/projects_view" class="dropdown-item" data-route="/projects_view,/projects">
+                    <span class="dropdown-icon">📁</span>
+                    <div>
+                        <div class="dropdown-title">Projekte & Workspaces</div>
+                        <div class="dropdown-desc">Projektprofile, Verify-Root & Bindings</div>
+                    </div>
+                </a>
+                <a href="/secrets_view" class="dropdown-item" data-route="/secrets_view,/secrets">
+                    <span class="dropdown-icon">🔐</span>
+                    <div>
+                        <div class="dropdown-title">Secrets Vault</div>
+                        <div class="dropdown-desc">ENV-Referenzen & Isolation</div>
+                    </div>
+                </a>
+            </div>
+        </div>
+
+        <!-- DROPDOWN: SYSTEM & TOOLS -->
+        <div class="nav-dropdown">
+            <button class="nav-link nav-dropdown-toggle" type="button">
+                ⚙️ System & Tools <span class="dropdown-caret">▾</span>
+            </button>
+            <div class="dropdown-menu dropdown-menu-right">
+                <a href="/metrics_view" class="dropdown-item" data-route="/metrics_view,/metrics">
+                    <span class="dropdown-icon">📊</span>
+                    <div>
+                        <div class="dropdown-title">LLM & Tool Metriken</div>
+                        <div class="dropdown-desc">Tokens/s, MTP-Akzeptanz & Tool-Latenzen</div>
+                    </div>
+                </a>
+                <a href="/backup_view" class="dropdown-item" data-route="/backup_view,/backups,/backup">
+                    <span class="dropdown-icon">🛡️</span>
+                    <div>
+                        <div class="dropdown-title">Backup & Restore</div>
+                        <div class="dropdown-desc">Sicherheitspunkte & Safe-Restore</div>
+                    </div>
+                </a>
+                <a href="/logs_view" class="dropdown-item" data-route="/logs_view,/logs">
+                    <span class="dropdown-icon">📜</span>
+                    <div>
+                        <div class="dropdown-title">Observability & Logs</div>
+                        <div class="dropdown-desc">Echtzeit-Streaming aller Module</div>
+                    </div>
+                </a>
+                <a href="/git_view" class="dropdown-item" data-route="/git_view,/git">
+                    <span class="dropdown-icon">🌿</span>
+                    <div>
+                        <div class="dropdown-title">Git Version Control</div>
+                        <div class="dropdown-desc">Status, Diff, Branch & Commits</div>
+                    </div>
+                </a>
+                <a href="/remote_view" class="dropdown-item" data-route="/remote_view,/remote">
+                    <span class="dropdown-icon">🌐</span>
+                    <div>
+                        <div class="dropdown-title">Remote Lab</div>
+                        <div class="dropdown-desc">SSH/RDP Hostverwaltung & Execution</div>
+                    </div>
+                </a>
+                <a href="/integrations_view" class="dropdown-item" data-route="/integrations_view,/integrations">
+                    <span class="dropdown-icon">🔗</span>
+                    <div>
+                        <div class="dropdown-title">Externe Integrationen</div>
+                        <div class="dropdown-desc">CI/CD Webhooks & Health Probes</div>
+                    </div>
+                </a>
+            </div>
+        </div>
+    </nav>
+</header>
+
+<style>
+/* CORE STANDALONE TOPBAR STYLES */
+.topbar-nav {
+    height: 52px;
+    background: rgba(11, 15, 25, 0.94);
+    backdrop-filter: blur(14px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px;
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    box-sizing: border-box;
+    flex-shrink: 0;
+}
+
+.brand-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 1.15rem;
+    font-weight: 700;
+    background: linear-gradient(135deg, #60a5fa, #c084fc);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    user-select: none;
+}
+
+.nav-links {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.nav-link {
+    color: #94a3b8;
+    text-decoration: none;
+    font-size: 0.88rem;
+    padding: 6px 14px;
+    border-radius: 8px;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    border: 1px solid transparent;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    background: transparent;
+    font-family: inherit;
+}
+
+.nav-link:hover, .nav-link.active {
+    background: rgba(99, 102, 241, 0.18);
+    color: #f8fafc;
+    border-color: rgba(99, 102, 241, 0.35);
+    box-shadow: 0 0 12px rgba(99, 102, 241, 0.2);
+}
+
+/* DROPDOWN TOPBAR STYLES */
+.nav-dropdown {
+    position: relative;
+    display: inline-block;
+}
+
+.nav-dropdown-toggle {
+    cursor: pointer;
+}
+
+.dropdown-caret {
+    font-size: 0.7rem;
+    transition: transform 0.2s ease;
+    opacity: 0.7;
+}
+
+.nav-dropdown:hover .dropdown-caret,
+.nav-dropdown.active .dropdown-caret {
+    transform: rotate(180deg);
+}
+
+.dropdown-menu {
+    display: none;
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    min-width: 280px;
+    background: rgba(14, 20, 34, 0.98);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 12px;
+    padding: 8px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55), 0 0 20px rgba(99, 102, 241, 0.12);
+    backdrop-filter: blur(18px);
+    z-index: 1000;
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+/* Invisible bridge so mouse never leaves hover zone when moving down */
+.dropdown-menu::before {
+    content: '';
+    position: absolute;
+    top: -14px;
+    left: 0;
+    right: 0;
+    height: 14px;
+    background: transparent;
+}
+
+.dropdown-menu-right {
+    left: auto;
+    right: 0;
+}
+
+.nav-dropdown:hover .dropdown-menu,
+.nav-dropdown.open .dropdown-menu {
+    display: block;
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.nav-dropdown.open .dropdown-caret {
+    transform: rotate(180deg);
+}
+
+.dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    text-decoration: none;
+    color: #e2e8f0;
+    transition: all 0.15s ease;
+}
+
+.dropdown-item:hover {
+    background: rgba(99, 102, 241, 0.18);
+    border-color: rgba(99, 102, 241, 0.3);
+}
+
+.dropdown-item.active {
+    background: rgba(99, 102, 241, 0.28);
+    border: 1px solid rgba(99, 102, 241, 0.5);
+    color: #fff;
+    box-shadow: 0 0 12px rgba(99, 102, 241, 0.3);
+}
+
+.dropdown-icon {
+    font-size: 1.15rem;
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.dropdown-item:hover .dropdown-icon,
+.dropdown-item.active .dropdown-icon {
+    background: rgba(99, 102, 241, 0.25);
+    border-color: rgba(99, 102, 241, 0.4);
+}
+
+.dropdown-title {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #f8fafc;
+    line-height: 1.2;
+}
+
+.dropdown-desc {
+    font-size: 0.72rem;
+    color: #94a3b8;
+    margin-top: 2px;
+    line-height: 1.2;
+}
+</style>
+
+<script>
+// DYNAMIC AUTOMATIC ACTIVE ROUTE HIGHLIGHTING
+(() => {
+    function highlightActiveNav() {
+        const path = window.location.pathname.replace(/\/+$/, '') || '/';
+        const topbar = document.getElementById('phoenix-topbar');
+        if (!topbar) return;
+
+        // Reset any existing active states
+        topbar.querySelectorAll('.active').forEach(el => el.classList.remove('active'));
+
+        // Match direct links and dropdown items
+        const allNavLinks = topbar.querySelectorAll('[data-route]');
+        let matched = false;
+
+        allNavLinks.forEach(link => {
+            const rawRoutes = link.getAttribute('data-route') || '';
+            const routes = rawRoutes.split(',').map(r => r.trim().replace(/\/+$/, '') || '/');
+            if (routes.includes(path)) {
+                link.classList.add('active');
+                matched = true;
+
+                // If inside a dropdown, highlight the dropdown toggle button as well
+                const parentDropdown = link.closest('.nav-dropdown');
+                if (parentDropdown) {
+                    const toggle = parentDropdown.querySelector('.nav-dropdown-toggle');
+                    if (toggle) toggle.classList.add('active');
+                }
+            }
+        });
+
+        // Special case for root / when path is empty or /
+        if (!matched && (path === '' || path === '/')) {
+            const homeLink = topbar.querySelector('[data-route="/"]');
+            if (homeLink) homeLink.classList.add('active');
+        }
+    }
+
+    function setupDropdowns() {
+        const topbar = document.getElementById('phoenix-topbar');
+        if (!topbar) return;
+
+        // Toggle on click
+        topbar.querySelectorAll('.nav-dropdown-toggle').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const parent = btn.closest('.nav-dropdown');
+                const wasOpen = parent.classList.contains('open');
+                // Close all others
+                topbar.querySelectorAll('.nav-dropdown.open').forEach(d => d.classList.remove('open'));
+                if (!wasOpen) {
+                    parent.classList.add('open');
+                }
+            });
+        });
+
+        // Close on click outside
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.nav-dropdown')) {
+                topbar.querySelectorAll('.nav-dropdown.open').forEach(d => d.classList.remove('open'));
+            }
+        });
+    }
+
+    function init() {
+        highlightActiveNav();
+        setupDropdowns();
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+    } else {
+        init();
+    }
+})();
+</script>

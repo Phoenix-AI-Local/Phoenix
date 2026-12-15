@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="de">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phoenix Logs & Observability - Phoenix AI</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Fira+Code:wght@400;500&display=swap">
+    <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='agent.css') }}?v=11">
+    <link rel="stylesheet" href="{{ url_for('static', filename='logs.css') }}?v=11">
+    <style>
+        .log-terminal-panel {
+            background: rgba(8, 12, 22, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 12px;
+            overflow: hidden;
+            backdrop-filter: blur(8px);
+        }
+        .log-controls-bar {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 18px;
+            background: rgba(18, 26, 43, 0.7);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            flex-wrap: wrap;
+        }
+        .log-meta-bar {
+            padding: 8px 18px;
+            background: rgba(10, 16, 28, 0.6);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            font-size: 0.82rem;
+            color: #94a3b8;
+        }
+        .log-output-pane {
+            margin: 0;
+            padding: 16px 18px;
+            height: 65vh;
+            overflow-y: auto;
+            background: transparent;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.82rem;
+            line-height: 1.5;
+            color: #cbd5e1;
+        }
+    </style>
+</head>
+<body>
+    {% include 'topbar.html' %}
+
+    <div class="page-container">
+        <!-- PAGE HERO -->
+        <div class="page-hero">
+            <div class="page-hero-title">
+                <h1>📜 Observability & System Logs</h1>
+                <div class="page-hero-subtitle">Echtzeit-Protokolle, Fehleranalyse und Laufzeit-Metriken aller Phoenix-Module</div>
+                <div class="hero-badges-row" style="margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap;">
+                    <span class="badge badge-success"><span class="pulse-circle"></span> Live Stream: AKTIV</span>
+                    <span class="badge badge-info">Zero Log Loss</span>
+                    <span class="badge badge-purple">Multi-File Observer</span>
+                </div>
+            </div>
+            <div style="display: flex; gap: 10px; align-items: center;">
+                <button id="refreshBtn" class="btn btn-primary" type="button">🔄 Jetzt aktualisieren</button>
+            </div>
+        </div>
+
+        <div class="log-terminal-panel">
+            <div class="log-controls-bar">
+                <div style="display: flex; align-items: center; gap: 6px;">
+                    <label for="logFile" style="font-size: 0.8rem; color: var(--text-muted);">Datei:</label>
+                    <select id="logFile" class="form-control" style="padding: 6px 12px; font-size: 0.82rem;"></select>
+                </div>
+                <div style="display: flex; align-items: center; gap: 6px;">
+                    <label for="limit" style="font-size: 0.8rem; color: var(--text-muted);">Zeilen:</label>
+                    <select id="limit" class="form-control" style="padding: 6px 12px; font-size: 0.82rem;">
+                        <option value="100">100</option>
+                        <option value="300" selected>300</option>
+                        <option value="500">500</option>
+                        <option value="1000">1000</option>
+                    </select>
+                </div>
+                <div style="display: flex; align-items: center; gap: 6px;">
+                    <label for="levelFilter" style="font-size: 0.8rem; color: var(--text-muted);">Level:</label>
+                    <select id="levelFilter" class="form-control" style="padding: 6px 12px; font-size: 0.82rem;">
+                        <option value="ALL" selected>ALL</option>
+                        <option value="DEBUG">DEBUG</option>
+                        <option value="INFO">INFO</option>
+                        <option value="WARNING">WARNING</option>
+                        <option value="ERROR">ERROR</option>
+                        <option value="CRITICAL">CRITICAL</option>
+                    </select>
+                </div>
+                <div style="display: flex; align-items: center; gap: 6px; flex: 1; min-width: 180px;">
+                    <input id="textFilter" class="form-control" type="text" placeholder="🔍 Text filtern..." style="width: 100%; padding: 6px 12px; font-size: 0.82rem;">
+                </div>
+                <label style="display: flex; align-items: center; gap: 6px; font-size: 0.82rem; color: #38bdf8; font-weight: 600; cursor: pointer;" title="Formatiert technische llama.cpp-Logzeilen in kompakte, leicht lesbare Statuszeilen">
+                    <input type="checkbox" id="humanReadable" checked> Kompakt-Ansicht
+                </label>
+                <label style="display: flex; align-items: center; gap: 6px; font-size: 0.82rem; color: #cbd5e1; cursor: pointer;">
+                    <input type="checkbox" id="autoscroll" checked> Auto-Scroll
+                </label>
+                <label style="display: flex; align-items: center; gap: 6px; font-size: 0.82rem; color: #cbd5e1; cursor: pointer;">
+                    <input type="checkbox" id="autoRefresh" checked> Auto-Refresh
+                </label>
+                <div style="display: flex; align-items: center; gap: 6px;">
+                    <select id="refreshInterval" class="form-control" style="padding: 6px 10px; font-size: 0.82rem;">
+                        <option value="1000">1s</option>
+                        <option value="2000" selected>2s</option>
+                        <option value="5000">5s</option>
+                    </select>
+                </div>
+                <button id="resetFiltersBtn" class="btn btn-secondary" type="button" style="padding: 6px 12px; font-size: 0.82rem;">Filter Reset</button>
+            </div>
+
+            <div class="log-meta-bar" id="meta">Lade Logs...</div>
+            <pre id="logOutput" class="log-output-pane"></pre>
+        </div>
+    </div>
+
+    <script>
+        const output = document.getElementById("logOutput");
+        const meta = document.getElementById("meta");
+        const logFile = document.getElementById("logFile");
+        const limit = document.getElementById("limit");
+        const levelFilter = document.getElementById("levelFilter");
+        const textFilter = document.getElementById("textFilter");
+        const refreshBtn = document.getElementById("refreshBtn");
+        const resetFiltersBtn = document.getElementById("resetFiltersBtn");
+        const autoscroll = document.getElementById("autoscroll");
+        const humanReadable = document.getElementById("humanReadable");
+        const autoRefresh = document.getElementById("autoRefresh");
+        const refreshInterval = document.getElementById("refreshInterval");
+        let allLines = [];
+        let activePath = "";
+        let tickTimer = null;
+        let tickInFlight = false;
+        let tickCount = 0;
+
+        function escapeHtml(text) {
+            return String(text || "")
+                .replaceAll("&", "&amp;")
+                .replaceAll("<", "&lt;")
+                .replaceAll(">", "&gt;");
+        }
+
+        function detectLevel(line) {
+            if (line.includes(" - CRITICAL - ")) return "critical";
+            if (line.includes(" - ERROR - ") || /\bE\s+srv\b|error:/i.test(line)) return "error";
+            if (line.includes(" - WARNING - ") || /\sW\s+(?:srv|llama|cmn)\b/.test(line)) return "warning";
+            if (line.includes(" - INFO - ") || /\sI\s+(?:srv|slot|cmn)\b/.test(line)) return "info";
+            if (line.includes(" - DEBUG - ")) return "debug";
+            return "none";
+        }
+
+        function translateLlamaLine(line) {
+            if (!humanReadable || !humanReadable.checked) return line;
+            const isLlama = (logFile.value || "").toLowerCase().includes("llama") || /\b(?:srv|slot|cmn|llama_model_loader|common_speculative)\b/.test(line);
+            if (!isLlama) return line;
+
+            let m;
+            if (/llama_server:\s*initializing/i.test(line)) return "[START]  llama.cpp Engine wird initialisiert...";
+            if ((m = line.match(/loading model '([^']+)'/i))) {
+                const name = m[1].split(/[\\/]/).pop();
+                return `[MODEL]  Lade Modell: ${name}`;
+            }
+            if ((m = line.match(/llama threadpool init,\s*n_threads\s*=\s*(\d+)/i))) {
+                return `[CPU]    Threadpool aktiv: ${m[1]} Threads`;
+            }
+            if (/creating MTP draft context/i.test(line)) return "[MTP]    Spekulative Multi-Token-Vorhersage aktiviert";
+            if ((m = line.match(/n_slots\s*=\s*(\d+),\s*n_ctx_slot\s*=\s*(\d+)/i))) {
+                return `[CTX]    Kontextfenster bereit: ${Number(m[2]).toLocaleString("de-DE")} Tokens (${m[1]} Slot)`;
+            }
+            if (/server_run_i:\s*model loaded/i.test(line)) return "[READY]  Modell vollstaendig geladen";
+            if ((m = line.match(/listening on (http:\/\/[^\s]+)/i))) return `[LISTEN] Server erreichbar unter ${m[1]}`;
+            if (/launch_slot_.*processing task/i.test(line)) return "[REQ]    Neue Anfrage gestartet";
+            if ((m = line.match(/prompt processing,\s*n_tokens\s*=\s*(\d+),\s*progress\s*=\s*([\d.]+),\s*t\s*=\s*([\d.]+)\s*s\s*\/\s*([\d.]+)\s*tokens/i))) {
+                const pct = Math.round(parseFloat(m[2]) * 100);
+                return `[PROMPT] Verlauf einlesen: ${pct}% (${Number(m[1]).toLocaleString("de-DE")} Tokens | ${parseFloat(m[4]).toFixed(1)} t/s | ${parseFloat(m[3]).toFixed(1)}s)`;
+            }
+            if ((m = line.match(/n_gen\s*=\s*(\d+),\s*tg\s*=\s*([\d.]+)\s*t\/s/i))) {
+                return `[GEN]    Antwort generiert: ${m[1]} Tokens (${parseFloat(m[2]).toFixed(1)} t/s)`;
+            }
+            if ((m = line.match(/prompt eval time\s*=\s*([\d.]+)\s*ms\s*\/\s*(\d+)\s*tokens.*?([\d.]+)\s*tokens per second/i))) {
+                return `[PROMPT] Eingelesen: ${Number(m[2]).toLocaleString("de-DE")} Tokens in ${(parseFloat(m[1])/1000).toFixed(1)}s (${parseFloat(m[3]).toFixed(1)} t/s)`;
+            }
+            if ((m = line.match(/\beval time\s*=\s*([\d.]+)\s*ms\s*\/\s*(\d+)\s*tokens.*?([\d.]+)\s*tokens per second/i))) {
+                return `[GEN]    Ausgabe fertig: ${Number(m[2]).toLocaleString("de-DE")} Tokens in ${(parseFloat(m[1])/1000).toFixed(1)}s (${parseFloat(m[3]).toFixed(1)} t/s)`;
+            }
+            if ((m = line.match(/total time\s*=\s*([\d.]+)\s*ms\s*\/\s*(\d+)\s*tokens/i))) {
+                return `[TIME]   Gesamtdauer: ${(parseFloat(m[1])/1000).toFixed(1)}s (${Number(m[2]).toLocaleString("de-DE")} Tokens gesamt)`;
+            }
+            if ((m = line.match(/draft acceptance\s*=\s*([\d.]+)\s*\(\s*(\d+)\s*accepted\s*\/\s*(\d+)\s*generated/i))) {
+                const pct = Math.round(parseFloat(m[1]) * 100);
+                return `[MTP]    Trefferquote: ${pct}% (${m[2]}/${m[3]} Draft-Tokens uebernommen)`;
+            }
+            if ((m = line.match(/stop processing:\s*n_tokens\s*=\s*(\d+)/i))) {
+                return `[DONE]   Anfrage beendet (${Number(m[1]).toLocaleString("de-DE")} Tokens im KV-Cache)`;
+            }
+            if (/cancel task/i.test(line)) return "[STOP]   Anfrage abgebrochen";
+            if (/selected slot by LRU/i.test(line)) return null;
+            if (/graphs reused|graph reallocs|common_params_print_info|security: no API key|supports preserving reasoning|tensor overrides to CPU/i.test(line)) {
+                return null; // Hide technical noise in plain-German mode
+            }
+            return line;
+        }
+
+        function renderLine(line) {
+            const translated = translateLlamaLine(line);
+            if (translated === null) return "";
+            const level = detectLevel(line);
+            const safe = escapeHtml(translated);
+            const titleAttr = translated !== line ? ` title="${escapeHtml(line)}"` : "";
+            return `<div class="log-line level-${level}"${titleAttr}>${safe}</div>`;
+        }
+
+        async function fetchLogFiles() {
+            try {
+                const res = await fetch("/logs_files");
+                const data = await res.json();
+                if (!res.ok || !data.ok) return;
+
+                const current = logFile.value;
+                logFile.innerHTML = "";
+                for (const item of data.files || []) {
+                    const opt = document.createElement("option");
+                    opt.value = item.name;
+                    opt.textContent = item.name;
+                    logFile.appendChild(opt);
+                }
+
+                if (current && Array.from(logFile.options).some(o => o.value === current)) {
+                    logFile.value = current;
+                } else if (Array.from(logFile.options).some(o => o.value === "system.log")) {
+                    logFile.value = "system.log";
+                }
+            } catch (e) {
+                // ignorieren
+            }
+        }
+
+        function applyFilters() {
+            const level = (levelFilter.value || "ALL").toUpperCase();
+            const q = (textFilter.value || "").trim().toLowerCase();
+
+            const filtered = allLines.filter((line) => {
+                if (level !== "ALL" && !line.includes(` - ${level} - `)) {
+                    return false;
+                }
+                if (q && !line.toLowerCase().includes(q)) {
+                    return false;
+                }
+                return true;
+            });
+
+            output.innerHTML = filtered.map(renderLine).join("");
+            const fileLabel = activePath ? `Datei: ${activePath} | ` : "";
+            meta.textContent = `${fileLabel}Zeilen: ${filtered.length}/${allLines.length} | Level: ${level}` + (q ? ` | Suche: "${q}"` : "");
+
+            if (autoscroll.checked) {
+                output.scrollTop = output.scrollHeight;
+            }
+        }
+
+        async function fetchLogs() {
+            const lim = Number(limit.value || 300);
+            const file = logFile.value || "system.log";
+            try {
+                meta.textContent = "Lade Logs...";
+                const res = await fetch(`/logs_data?limit=${encodeURIComponent(lim)}&file=${encodeURIComponent(file)}`);
+                const data = await res.json();
+
+                if (!res.ok || !data.ok) {
+                    meta.textContent = `Fehler: ${data.error || "Unbekannt"}`;
+                    return;
+                }
+
+                allLines = data.lines || [];
+                activePath = data.path || file;
+                applyFilters();
+                const now = new Date().toLocaleTimeString();
+                meta.textContent += ` | Aktualisiert: ${now}`;
+            } catch (e) {
+                meta.textContent = `Fehler beim Laden: ${e}`;
+            }
+        }
+
+        function resetFilters() {
+            levelFilter.value = "ALL";
+            textFilter.value = "";
+            applyFilters();
+        }
+
+        function stopTicker() {
+            if (tickTimer) {
+                clearInterval(tickTimer);
+                tickTimer = null;
+            }
+        }
+
+        function startTicker() {
+            stopTicker();
+            if (!autoRefresh.checked) return;
+            if (document.hidden) return;
+            const ms = Number(refreshInterval.value || 2000);
+            tickTimer = setInterval(tick, ms);
+        }
+
+        refreshBtn.addEventListener("click", fetchLogs);
+        resetFiltersBtn.addEventListener("click", resetFilters);
+        limit.addEventListener("change", fetchLogs);
+        logFile.addEventListener("change", fetchLogs);
+        levelFilter.addEventListener("change", applyFilters);
+        textFilter.addEventListener("input", applyFilters);
+        autoRefresh.addEventListener("change", startTicker);
+        humanReadable.addEventListener("change", applyFilters);
+        refreshInterval.addEventListener("change", startTicker);
+
+        async function tick() {
+            if (tickInFlight) return;
+            tickInFlight = true;
+            try {
+                tickCount += 1;
+                // Dateiliste seltener laden, um Polling-Noise zu reduzieren.
+                if (tickCount % 15 === 1) {
+                    await fetchLogFiles();
+                }
+                await fetchLogs();
+            } finally {
+                tickInFlight = false;
+            }
+        }
+
+        document.addEventListener("visibilitychange", () => {
+            if (document.hidden) {
+                stopTicker();
+            } else {
+                tick();
+                startTicker();
+            }
+        });
+
+        tick();
+        startTicker();
+    </script>
+</body>
+</html>

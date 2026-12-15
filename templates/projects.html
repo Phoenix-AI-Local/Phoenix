@@ -1,0 +1,633 @@
+<!doctype html>
+<html lang="de">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phoenix Projects & Workspace - Phoenix AI</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Fira+Code:wght@400;500&display=swap">
+    <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='agent.css') }}?v=11">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=11">
+    <style>
+        .projects-grid-layout {
+            display: grid;
+            grid-template-columns: 1.4fr 1fr;
+            gap: 24px;
+        }
+        @media (max-width: 1024px) {
+            .projects-grid-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+        .form-grid-modern {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 14px;
+            margin-bottom: 16px;
+        }
+        .form-group-field {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .form-group-field label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+        .project-card-item {
+            background: rgba(18, 26, 43, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 10px;
+            padding: 14px 16px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: left;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .project-card-item:hover {
+            border-color: rgba(99, 102, 241, 0.4);
+            background: rgba(26, 38, 64, 0.7);
+        }
+        .project-card-item.selected {
+            border-color: #6366f1;
+            background: rgba(99, 102, 241, 0.15);
+            box-shadow: 0 0 16px rgba(99, 102, 241, 0.2);
+        }
+        .project-card-title {
+            color: #60a5fa;
+            font-size: 1rem;
+            font-weight: 600;
+        }
+        .project-card-meta {
+            color: var(--text-muted);
+            font-size: 0.78rem;
+        }
+        .dark-json-view {
+            background: rgba(8, 12, 22, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 8px;
+            padding: 12px;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.78rem;
+            color: #cbd5e1;
+            max-height: 220px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+        }
+        .btn-action-row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 14px;
+        }
+    </style>
+</head>
+<body>
+    {% include 'topbar.html' %}
+
+    <div class="page-container">
+        <!-- PAGE HERO -->
+        <div class="page-hero">
+            <div class="page-hero-title">
+                <h1>📁 Projektprofile & Workspaces</h1>
+                <div class="page-hero-subtitle">Multi-Repo Workspace-Management, Git-Integrität, Secrets-Bindings und projektgebundene Schedules</div>
+                <div class="hero-badges-row" style="margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap;">
+                    <span class="badge badge-success"><span class="pulse-circle"></span> Workspace Engine: BEREIT</span>
+                    <span class="badge badge-info">Git Live-Sync</span>
+                    <span class="badge badge-purple">Secret Isolation</span>
+                </div>
+            </div>
+            <div style="display: flex; gap: 10px; align-items: center;">
+                <button id="projects-refresh-btn" class="btn btn-secondary" type="button">🔄 Aktualisieren</button>
+            </div>
+        </div>
+
+        <div class="projects-grid-layout">
+            <!-- MAIN COLUMN -->
+            <div>
+                <!-- PROJECT FORM PANEL -->
+                <div class="glass-panel" style="margin-bottom: 20px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                        <h3 style="margin: 0; color: #fff;">⚙️ Projekt konfigurieren</h3>
+                        <div id="projects-status" class="badge badge-info">Lade...</div>
+                    </div>
+
+                    <div class="form-grid-modern">
+                        <div class="form-group-field">
+                            <label>Projektname</label>
+                            <input id="projects-name" class="form-control" type="text" value="Phoenix Assistant">
+                        </div>
+                        <div class="form-group-field">
+                            <label>Root Path</label>
+                            <input id="projects-root" class="form-control" type="text" value="F:\KI\assistant">
+                        </div>
+                        <div class="form-group-field">
+                            <label>Verify Root</label>
+                            <input id="projects-verify" class="form-control" type="text" value="modules">
+                        </div>
+                        <div class="form-group-field">
+                            <label>Sprache</label>
+                            <input id="projects-language" class="form-control" type="text" value="python">
+                        </div>
+                        <div class="form-group-field">
+                            <label>Modellstrategie</label>
+                            <input id="projects-model" class="form-control" type="text" value="balanced">
+                        </div>
+                        <div class="form-group-field">
+                            <label>Scheduler Aktiv</label>
+                            <div style="display: flex; align-items: center; height: 38px;">
+                                <label style="display: flex; align-items: center; gap: 8px; color: #e2e8f0; cursor: pointer;">
+                                    <input id="projects-scheduler-enabled" type="checkbox" checked style="width: 18px; height: 18px;"> Scheduler aktiviert
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-grid-modern" style="grid-template-columns: 1fr 1fr; margin-top: 10px;">
+                        <div class="form-group-field">
+                            <label>Integration IDs (CSV)</label>
+                            <input id="projects-integrations" class="form-control" type="text" value="">
+                            <div style="display: flex; gap: 8px; margin-top: 6px;">
+                                <select id="projects-integration-select" class="form-control" style="flex: 1;"></select>
+                                <button id="projects-integration-add-btn" class="btn btn-secondary" type="button" style="white-space: nowrap;">+ Hinzufügen</button>
+                            </div>
+                        </div>
+                        <div class="form-group-field">
+                            <label>Secret IDs (CSV)</label>
+                            <input id="projects-secrets" class="form-control" type="text" value="">
+                            <div style="display: flex; gap: 8px; margin-top: 6px;">
+                                <select id="projects-secret-select" class="form-control" style="flex: 1;"></select>
+                                <button id="projects-secret-add-btn" class="btn btn-secondary" type="button" style="white-space: nowrap;">+ Hinzufügen</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="btn-action-row" style="margin-top: 18px;">
+                        <button id="projects-create-btn" class="btn btn-primary" type="button">➕ Neues Projekt anlegen</button>
+                        <button id="projects-update-btn" class="btn btn-success" type="button">💾 Änderungen speichern</button>
+                    </div>
+                </div>
+
+                <!-- PROJECT SCHEDULE PANEL -->
+                <div class="glass-panel" style="margin-bottom: 20px;">
+                    <h3 style="margin-top: 0; color: #fff;">⏰ Projekt-Schedule & Automatisierung</h3>
+                    <div class="form-grid-modern">
+                        <div class="form-group-field">
+                            <label>Schedule Name</label>
+                            <input id="projects-schedule-name" class="form-control" type="text" value="Observability Poll">
+                        </div>
+                        <div class="form-group-field">
+                            <label>Intervall</label>
+                            <input id="projects-schedule-interval" class="form-control" type="text" value="interval:300">
+                        </div>
+                        <div class="form-group-field">
+                            <label>Job Type</label>
+                            <input id="projects-schedule-type" class="form-control" type="text" value="observability_report">
+                        </div>
+                        <div class="form-group-field">
+                            <label>Modul</label>
+                            <input id="projects-schedule-module" class="form-control" type="text" value="observability">
+                        </div>
+                    </div>
+                    <div class="btn-action-row">
+                        <button id="projects-schedule-create-btn" class="btn btn-primary" type="button">⏱️ Schedule anlegen</button>
+                    </div>
+
+                    <div style="margin-top: 18px; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, 0.08);">
+                        <label style="display: block; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 6px;">Schedule-Vorlagen für dieses Projekt</label>
+                        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                            <select id="projects-template-select" class="form-control" style="flex: 2; min-width: 200px;"></select>
+                            <button id="projects-template-apply-btn" class="btn btn-secondary" type="button">📋 Vorlage übernehmen</button>
+                            <button id="projects-template-create-btn" class="btn btn-secondary" type="button">⚡ Direkt erstellen</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PROJECT GIT PANEL -->
+                <div class="glass-panel" style="margin-bottom: 20px;">
+                    <h3 style="margin-top: 0; color: #fff;">🌿 Git für Projekt</h3>
+                    <div class="form-grid-modern">
+                        <div class="form-group-field">
+                            <label>Branch Name</label>
+                            <input id="projects-git-branch" class="form-control" type="text" value="phoenix/project-work">
+                        </div>
+                        <div class="form-group-field">
+                            <label>Commit Message</label>
+                            <input id="projects-git-commit" class="form-control" type="text" value="Phoenix project update">
+                        </div>
+                    </div>
+                    <div class="btn-action-row">
+                        <button id="projects-git-refresh-btn" class="btn btn-secondary" type="button">🔍 Git prüfen</button>
+                        <button id="projects-git-init-btn" class="btn btn-secondary" type="button">🌱 Repo init</button>
+                        <button id="projects-git-branch-btn" class="btn btn-secondary" type="button">🌿 Branch erstellen</button>
+                        <button id="projects-git-commit-btn" class="btn btn-primary" type="button">💾 Alles committen</button>
+                    </div>
+                    <div style="margin-top: 12px;">
+                        <pre id="projects-git" class="dark-json-view"></pre>
+                    </div>
+                </div>
+
+                <!-- PROJECTS LIST -->
+                <div class="glass-panel">
+                    <h3 style="margin-top: 0; color: #fff;">📁 Registrierte Projekte</h3>
+                    <div id="projects-list" style="margin-top: 12px;"></div>
+                </div>
+            </div>
+
+            <!-- SIDEBAR COLUMN -->
+            <div>
+                <!-- SUMMARY -->
+                <div class="glass-panel" style="margin-bottom: 20px;">
+                    <h3 style="margin-top: 0; color: #fff;">📊 Projekt Übersicht</h3>
+                    <div id="projects-summary" style="padding: 10px 14px; background: rgba(0,0,0,0.25); border-radius: 8px; font-size: 0.85rem; color: #93c5fd;">Noch kein Projekt ausgewählt.</div>
+                </div>
+
+                <!-- BINDINGS -->
+                <div class="glass-panel" style="margin-bottom: 20px;">
+                    <h3 style="margin-top: 0; color: #fff;">🔗 Bindings & Integrationen</h3>
+                    <div id="projects-bindings" class="ops-list-box"></div>
+                </div>
+
+                <!-- SCHEDULES -->
+                <div class="glass-panel" style="margin-bottom: 20px;">
+                    <h3 style="margin-top: 0; color: #fff;">⏱️ Aktive Projekt-Schedules</h3>
+                    <div id="projects-schedules" class="ops-list-box"></div>
+                </div>
+
+                <!-- PROJECT CONTEXT -->
+                <div class="glass-panel" style="margin-bottom: 20px;">
+                    <h3 style="margin-top: 0; color: #fff;">🔍 Projektkontext (State)</h3>
+                    <pre id="projects-context" class="dark-json-view"></pre>
+                </div>
+
+                <!-- API OUTPUT -->
+                <div class="glass-panel">
+                    <h3 style="margin-top: 0; color: #fff;">📡 API Telemetrie</h3>
+                    <pre id="projects-output" class="dark-json-view"></pre>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script>
+(() => {
+  const state = { items: [], selectedProjectId: null };
+  const els = {
+    name: document.getElementById('projects-name'),
+    root: document.getElementById('projects-root'),
+    verify: document.getElementById('projects-verify'),
+    language: document.getElementById('projects-language'),
+    model: document.getElementById('projects-model'),
+    integrations: document.getElementById('projects-integrations'),
+    secrets: document.getElementById('projects-secrets'),
+    integrationSelect: document.getElementById('projects-integration-select'),
+    secretSelect: document.getElementById('projects-secret-select'),
+    integrationAddBtn: document.getElementById('projects-integration-add-btn'),
+    secretAddBtn: document.getElementById('projects-secret-add-btn'),
+    schedulerEnabled: document.getElementById('projects-scheduler-enabled'),
+    createBtn: document.getElementById('projects-create-btn'),
+    updateBtn: document.getElementById('projects-update-btn'),
+    refreshBtn: document.getElementById('projects-refresh-btn'),
+    status: document.getElementById('projects-status'),
+    list: document.getElementById('projects-list'),
+    context: document.getElementById('projects-context'),
+    summary: document.getElementById('projects-summary'),
+    bindings: document.getElementById('projects-bindings'),
+    schedules: document.getElementById('projects-schedules'),
+    output: document.getElementById('projects-output'),
+    scheduleName: document.getElementById('projects-schedule-name'),
+    scheduleInterval: document.getElementById('projects-schedule-interval'),
+    scheduleType: document.getElementById('projects-schedule-type'),
+    scheduleModule: document.getElementById('projects-schedule-module'),
+    scheduleCreateBtn: document.getElementById('projects-schedule-create-btn'),
+    templateSelect: document.getElementById('projects-template-select'),
+    templateApplyBtn: document.getElementById('projects-template-apply-btn'),
+    templateCreateBtn: document.getElementById('projects-template-create-btn'),
+    gitBranch: document.getElementById('projects-git-branch'),
+    gitCommit: document.getElementById('projects-git-commit'),
+    gitRefreshBtn: document.getElementById('projects-git-refresh-btn'),
+    gitInitBtn: document.getElementById('projects-git-init-btn'),
+    gitBranchBtn: document.getElementById('projects-git-branch-btn'),
+    gitCommitBtn: document.getElementById('projects-git-commit-btn'),
+    git: document.getElementById('projects-git'),
+  };
+
+  function pretty(v) { try { return JSON.stringify(v, null, 2); } catch { return String(v); } }
+  async function api(url, options = {}) {
+    const response = await fetch(url, { headers: { 'Content-Type': 'application/json', ...(options.headers || {}) }, ...options });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+    return data;
+  }
+  function setOutput(v) { els.output.textContent = pretty(v); }
+
+  function fillProjectForm(project) {
+    if (!project) return;
+    els.name.value = project.name || '';
+    els.root.value = project.root_path || '';
+    els.verify.value = project.verify_root || '';
+    els.language.value = project.preferred_language || '';
+    els.model.value = project.model_strategy || '';
+    const bindingCfg = project.integrations || {};
+    els.integrations.value = Array.isArray(bindingCfg.integration_ids) ? bindingCfg.integration_ids.join(', ') : '';
+    els.secrets.value = Array.isArray(bindingCfg.secret_ids) ? bindingCfg.secret_ids.join(', ') : '';
+    els.schedulerEnabled.checked = !!project.scheduler_enabled;
+  }
+
+  function splitCsv(value) {
+    return String(value || '').split(',').map((part) => part.trim()).filter(Boolean);
+  }
+  function mergeCsvValue(current, nextValue) {
+    const values = new Set(splitCsv(current));
+    if (nextValue) values.add(String(nextValue).trim());
+    return [...values].join(', ');
+  }
+  async function loadBindingChoices() {
+    const [integrations, secrets] = await Promise.all([
+      api('/api/integrations?limit=100'),
+      api('/api/secrets?limit=100'),
+    ]);
+    const intItems = integrations.items || [];
+    const secItems = secrets.items || [];
+    els.integrationSelect.innerHTML = intItems.length
+      ? intItems.map((item) => `<option value="${item.integration_id}">${item.name} | ${item.type}</option>`).join('')
+      : '<option value="">keine Integrationen</option>';
+    els.secretSelect.innerHTML = secItems.length
+      ? secItems.map((item) => `<option value="${item.secret_id}">${item.name} | ${item.env_var}</option>`).join('')
+      : '<option value="">keine Secrets</option>';
+  }
+
+  function renderBindingList(ctx) {
+    const bindings = (ctx || {}).bindings || {};
+    const integrations = bindings.integrations || [];
+    const secrets = bindings.secrets || [];
+    const parts = [];
+    parts.push(`<div class="ops-list-header">Integrationen: ${bindings.integration_count || 0}</div>`);
+    if (integrations.length) {
+      parts.push(...integrations.map((item) => `<div class="ops-list-item"><strong>${item.name}</strong><span>${item.type} | enabled=${item.enabled}</span></div>`));
+    } else {
+      parts.push('<div class="ops-list-item empty">Keine gebundenen Integrationen.</div>');
+    }
+    parts.push(`<div class="ops-list-header">Secrets: ${bindings.secret_count || 0}</div>`);
+    if (secrets.length) {
+      parts.push(...secrets.map((item) => `<div class="ops-list-item"><strong>${item.name}</strong><span>${item.env_var} | env=${item.present_in_env ? 'present' : 'missing'}</span></div>`));
+    } else {
+      parts.push('<div class="ops-list-item empty">Keine gebundenen Secrets.</div>');
+    }
+    els.bindings.innerHTML = parts.join('');
+  }
+
+  function renderScheduleList(ctx) {
+    const schedules = (ctx || {}).schedules || [];
+    if (!schedules.length) {
+      els.schedules.innerHTML = '<div class="ops-list-item empty">Keine projektgebundenen Schedules.</div>';
+      return;
+    }
+    els.schedules.innerHTML = schedules.map((item) => `
+      <div class="ops-list-item">
+        <strong>${item.name}</strong>
+        <span>${item.job_type} | ${item.cron_or_interval} | enabled=${item.enabled}</span>
+      </div>
+    `).join('');
+  }
+
+  function renderProjectSummary(ctx) {
+    const project = (ctx || {}).project || {};
+    const git = ((ctx || {}).git || {}).health || {};
+    const bindings = (ctx || {}).bindings || {};
+    els.summary.textContent = [
+      `name=${project.name || '-'}`,
+      `lang=${project.preferred_language || '-'}`,
+      `git=${git.inside_work_tree ? 'repo' : 'none'}`,
+      `schedules=${(ctx || {}).schedule_count || 0}`,
+      `integrations=${bindings.integration_count || 0}`,
+      `secrets=${bindings.secret_count || 0}`,
+    ].join(' | ');
+  }
+
+  function selectedProject() {
+    return state.items.find((x) => x.project_id === state.selectedProjectId) || null;
+  }
+
+  async function loadTemplates() {
+    const project = selectedProject();
+    if (!project) {
+      els.templateSelect.innerHTML = '<option value="">kein Projekt</option>';
+      return [];
+    }
+    const data = await api(`/api/projects/${project.project_id}/schedule_templates`);
+    const items = data.items || [];
+    els.templateSelect.innerHTML = items.map((item, idx) => `<option value="${idx}">${item.name} | ${item.job_type}</option>`).join('');
+    els.templateSelect.dataset.templates = JSON.stringify(items);
+    return items;
+  }
+
+  function selectedTemplate() {
+    try {
+      const items = JSON.parse(els.templateSelect.dataset.templates || '[]');
+      const idx = parseInt(els.templateSelect.value || '0', 10);
+      return items[idx] || null;
+    } catch {
+      return null;
+    }
+  }
+
+  function applyTemplateToForm() {
+    const item = selectedTemplate();
+    if (!item) return;
+    els.scheduleName.value = item.name || '';
+    els.scheduleInterval.value = item.cron_or_interval || '';
+    els.scheduleType.value = item.job_type || '';
+    els.scheduleModule.value = item.module || '';
+  }
+
+  async function loadGit() {
+    const project = selectedProject();
+    if (!project) {
+      els.git.textContent = 'Noch kein Projekt ausgewählt.';
+      return null;
+    }
+    const root = encodeURIComponent(project.root_path || '');
+    const [health, status, diff, commits] = await Promise.all([
+      api(`/api/git/health?root_path=${root}`),
+      api(`/api/git/status?root_path=${root}`).catch((err) => ({ ok: false, error: err.message })),
+      api(`/api/git/diff?root_path=${root}&limit_lines=160`).catch((err) => ({ ok: false, error: err.message })),
+      api(`/api/git/commits?root_path=${root}&limit=8`).catch((err) => ({ ok: false, error: err.message })),
+    ]);
+    const data = { health, status, diff, commits };
+    els.git.textContent = pretty(data);
+    return data;
+  }
+
+  async function loadContext(projectId) {
+    if (!projectId) {
+      els.context.textContent = 'Noch kein Projekt ausgewählt.';
+      return null;
+    }
+    const data = await api(`/api/projects/${projectId}/context`);
+    els.context.textContent = pretty(data);
+    fillProjectForm(data.project || null);
+    renderProjectSummary(data);
+    renderBindingList(data);
+    renderScheduleList(data);
+    return data;
+  }
+
+  function renderList(items) {
+    state.items = Array.isArray(items) ? items : [];
+    els.status.textContent = `count=${state.items.length}`;
+    if (!state.items.length) {
+      els.list.innerHTML = '<div style="color: var(--text-muted); padding: 12px;">Keine Projekte vorhanden.</div>';
+      els.context.textContent = 'Noch kein Projekt ausgewählt.';
+      els.summary.textContent = 'Noch kein Projekt ausgewählt.';
+      els.bindings.innerHTML = '<div class="ops-list-item empty">Keine Daten.</div>';
+      els.schedules.innerHTML = '<div class="ops-list-item empty">Keine Daten.</div>';
+      return;
+    }
+    els.list.innerHTML = state.items.map((item) => `
+      <div class="project-card-item ${state.selectedProjectId === item.project_id ? 'selected' : ''}" data-project-id="${item.project_id}">
+        <div class="project-card-title">${item.name}</div>
+        <div class="project-card-meta">📁 ${item.root_path}</div>
+        <div class="project-card-meta">verify: <strong style="color:#cbd5e1;">${item.verify_root || '-'}</strong> | lang: <strong style="color:#cbd5e1;">${item.preferred_language || 'n/a'}</strong> | scheduler: <strong style="color:#10b981;">${item.scheduler_enabled ? 'on' : 'off'}</strong></div>
+      </div>
+    `).join('');
+    [...els.list.querySelectorAll('[data-project-id]')].forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        state.selectedProjectId = btn.getAttribute('data-project-id');
+        renderList(state.items);
+        try {
+          const data = await loadContext(state.selectedProjectId);
+          setOutput(data);
+          await loadGit();
+          await loadTemplates();
+        } catch (err) {
+          setOutput({ ok: false, error: err.message });
+        }
+      });
+    });
+    const selected = state.items.find((x) => x.project_id === state.selectedProjectId) || state.items[0];
+    state.selectedProjectId = selected.project_id;
+    loadContext(selected.project_id)
+      .then(async (data) => {
+        if (data) setOutput(data);
+        await loadGit();
+        await loadTemplates();
+      })
+      .catch((err) => setOutput({ ok: false, error: err.message }));
+  }
+
+  async function loadProjects() {
+    const data = await api('/api/projects?limit=100');
+    renderList(data.items || []);
+    return data;
+  }
+
+  async function createProject() {
+    const payload = {
+      name: els.name.value.trim(),
+      root_path: els.root.value.trim(),
+      verify_root: els.verify.value.trim(),
+      preferred_language: els.language.value.trim(),
+      model_strategy: els.model.value.trim(),
+      integrations: {
+        integration_ids: splitCsv(els.integrations.value),
+        secret_ids: splitCsv(els.secrets.value),
+      },
+      scheduler_enabled: !!els.schedulerEnabled.checked,
+    };
+    const data = await api('/api/projects', { method: 'POST', body: JSON.stringify(payload) });
+    state.selectedProjectId = ((data.project || {}).project_id) || null;
+    setOutput(data);
+    await loadProjects();
+  }
+
+  async function updateProject() {
+    if (!state.selectedProjectId) throw new Error('Kein Projekt ausgewählt');
+    const payload = {
+      name: els.name.value.trim(),
+      root_path: els.root.value.trim(),
+      verify_root: els.verify.value.trim(),
+      preferred_language: els.language.value.trim(),
+      model_strategy: els.model.value.trim(),
+      integrations: {
+        integration_ids: splitCsv(els.integrations.value),
+        secret_ids: splitCsv(els.secrets.value),
+      },
+      scheduler_enabled: !!els.schedulerEnabled.checked,
+    };
+    const data = await api(`/api/projects/${state.selectedProjectId}`, { method: 'POST', body: JSON.stringify(payload) });
+    setOutput(data);
+    await loadProjects();
+  }
+
+  async function createSchedule() {
+    if (!state.selectedProjectId) throw new Error('Kein Projekt ausgewählt');
+    const payload = {
+      name: els.scheduleName.value.trim(),
+      cron_or_interval: els.scheduleInterval.value.trim(),
+      job_type: els.scheduleType.value.trim(),
+      module: els.scheduleModule.value.trim(),
+    };
+    const data = await api(`/api/projects/${state.selectedProjectId}/schedules`, { method: 'POST', body: JSON.stringify(payload) });
+    setOutput(data);
+    await loadContext(state.selectedProjectId);
+  }
+
+  async function createTemplateSchedule() {
+    const item = selectedTemplate();
+    if (!item) throw new Error('Keine Vorlage ausgewählt');
+    const data = await api(`/api/projects/${state.selectedProjectId}/schedules`, { method: 'POST', body: JSON.stringify(item) });
+    setOutput(data);
+    await loadContext(state.selectedProjectId);
+  }
+
+  els.refreshBtn.addEventListener('click', () => loadProjects().catch((err) => setOutput({ ok: false, error: err.message })));
+  els.createBtn.addEventListener('click', () => createProject().catch((err) => setOutput({ ok: false, error: err.message })));
+  els.updateBtn.addEventListener('click', () => updateProject().catch((err) => setOutput({ ok: false, error: err.message })));
+  els.integrationAddBtn.addEventListener('click', () => {
+    els.integrations.value = mergeCsvValue(els.integrations.value, els.integrationSelect.value);
+  });
+  els.secretAddBtn.addEventListener('click', () => {
+    els.secrets.value = mergeCsvValue(els.secrets.value, els.secretSelect.value);
+  });
+  els.scheduleCreateBtn.addEventListener('click', () => createSchedule().catch((err) => setOutput({ ok: false, error: err.message })));
+  els.templateApplyBtn.addEventListener('click', applyTemplateToForm);
+  els.templateCreateBtn.addEventListener('click', () => createTemplateSchedule().catch((err) => setOutput({ ok: false, error: err.message })));
+
+  els.gitRefreshBtn.addEventListener('click', () => loadGit().catch((err) => setOutput({ ok: false, error: err.message })));
+  els.gitInitBtn.addEventListener('click', async () => {
+    const project = selectedProject();
+    if (!project) return;
+    const data = await api('/api/git/init', { method: 'POST', body: JSON.stringify({ root_path: project.root_path }) });
+    setOutput(data);
+    await loadGit();
+  });
+  els.gitBranchBtn.addEventListener('click', async () => {
+    const project = selectedProject();
+    if (!project) return;
+    const branch = els.gitBranch.value.trim();
+    const data = await api('/api/git/branch', { method: 'POST', body: JSON.stringify({ root_path: project.root_path, branch_name: branch }) });
+    setOutput(data);
+    await loadGit();
+  });
+  els.gitCommitBtn.addEventListener('click', async () => {
+    const project = selectedProject();
+    if (!project) return;
+    const message = els.gitCommit.value.trim();
+    const data = await api('/api/git/commit', { method: 'POST', body: JSON.stringify({ root_path: project.root_path, message }) });
+    setOutput(data);
+    await loadGit();
+  });
+
+  loadBindingChoices()
+    .then(() => loadProjects())
+    .catch((err) => setOutput({ ok: false, error: err.message }));
+})();
+</script>
+</body>
+</html>

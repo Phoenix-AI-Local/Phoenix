@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="de">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phoenix Modulstatus Übersicht</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='agent.css') }}?v=10">
+    <link rel="stylesheet" href="{{ url_for('static', filename='module_status.css') }}">
+</head>
+<body>
+    {% include 'topbar.html' %}
+
+    <div class="agent-studio-container">
+        <!-- HEADER CARD -->
+        <div class="agent-header-card">
+            <div class="agent-header-title">
+                <h1>📦 Modulstatus & System-Übersicht</h1>
+                <p>Status aller aktiven System-Module. Kritisch markierte Module sind verfassungsgeschützt.</p>
+            </div>
+        </div>
+    <p style="text-align:center;color:#a9b6cf;margin-top:-10px;">
+        Kritisch markierte Module sollten im Betrieb nicht gestoppt werden.
+    </p>
+    <div class="module-legend">
+        <span class="legend-pill legend-critical">Kritisch (hart gesperrt)</span>
+        <span class="legend-pill legend-recommended">Empfohlen aktiv (Soft-Warnung beim Stop)</span>
+    </div>
+    <div class="module-container" id="moduleContainer"></div>
+
+    <script>
+        let moduleStatusTimer = null;
+        let moduleStatusInFlight = false;
+
+        function renderStatusBadge(status) {
+            const badge = document.createElement('div');
+            badge.className = 'module-status';
+            if ((status || "").includes("error")) {
+                badge.classList.add('status-error');
+                badge.textContent = "Fehler";
+            } else if ((status || "").includes("warning")) {
+                badge.classList.add('status-warning');
+                badge.textContent = "Warnung";
+            } else if ((status || "").includes("load")) {
+                badge.classList.add('status-load');
+                badge.textContent = "Hohe Last";
+            } else if (status === "active") {
+                badge.classList.add('status-ok');
+                badge.textContent = "Aktiv (OK)";
+            } else if (status === "stopped") {
+                badge.classList.add('status-stopped');
+                badge.textContent = "Gestoppt";
+            } else {
+                badge.classList.add('status-unknown');
+                badge.textContent = status || "unknown";
+            }
+            return badge;
+        }
+
+        async function moduleAction(name, action) {
+            const res = await fetch(`/module/${name}/${action}`, { method: 'POST' });
+            const result = await res.json();
+            if (!result.success && result.error) {
+                alert(result.error);
+            }
+            fetchModuleStatus();
+        }
+
+        async function fetchModuleStatus() {
+            if (moduleStatusInFlight) return;
+            moduleStatusInFlight = true;
+            try {
+                const response = await fetch('/module_status_data');
+                const data = await response.json();
+                const container = document.getElementById('moduleContainer');
+                container.innerHTML = '';
+
+                const modules = Array.isArray(data.modules)
+                    ? data.modules
+                    : Object.entries(data || {}).map(([name, status]) => ({
+                        name, status, category: "Sonstiges", critical: false, stop_blocked: ['core', 'logger'].includes(name)
+                    }));
+
+                const grouped = {};
+                for (const mod of modules) {
+                    const cat = mod.category || "Sonstiges";
+                    if (!grouped[cat]) grouped[cat] = [];
+                    grouped[cat].push(mod);
+                }
+
+                for (const [category, items] of Object.entries(grouped)) {
+                    const section = document.createElement('div');
+                    section.className = 'module-group';
+
+                    const header = document.createElement('h2');
+                    header.className = 'module-group-title';
+                    header.textContent = category;
+                    section.appendChild(header);
+
+                    const grid = document.createElement('div');
+                    grid.className = 'module-group-grid';
+
+                    for (const mod of items) {
+                        const name = mod.name;
+                        const status = mod.status;
+
+                        const card = document.createElement('div');
+                        card.className = 'module-card';
+
+                        const title = document.createElement('div');
+                        title.className = 'module-name';
+                        title.textContent = name;
+
+                        const badge = renderStatusBadge(status);
+                        card.appendChild(title);
+                        card.appendChild(badge);
+
+                        if (mod.critical) {
+                            const criticalBadge = document.createElement('div');
+                            criticalBadge.className = 'module-critical';
+                            criticalBadge.textContent = "Kritisch";
+                            card.appendChild(criticalBadge);
+                        } else if (mod.recommended_stop) {
+                            const recBadge = document.createElement('div');
+                            recBadge.className = 'module-recommended';
+                            recBadge.textContent = "Empfohlen aktiv";
+                            card.appendChild(recBadge);
+                        }
+
+                        const actions = document.createElement('div');
+                        actions.className = 'module-actions';
+
+                        ['start', 'stop', 'restart'].forEach(action => {
+                            const btn = document.createElement('button');
+                            btn.textContent = action.charAt(0).toUpperCase() + action.slice(1);
+                            btn.onclick = async () => {
+                                if (action === 'stop' && mod.recommended_stop && !mod.stop_blocked) {
+                                    const ok = window.confirm(
+                                        `Modul "${name}" ist als "Empfohlen aktiv" markiert.\n\n` +
+                                        `Stoppen kann Phoenix-Funktionen einschränken.\n` +
+                                        `Trotzdem stoppen?`
+                                    );
+                                    if (!ok) return;
+                                }
+                                await moduleAction(name, action);
+                            };
+                            if (action === 'stop' && mod.stop_blocked) {
+                                btn.disabled = true;
+                                btn.title = "Für kritische Module gesperrt";
+                            }
+                            actions.appendChild(btn);
+                        });
+
+                        card.appendChild(actions);
+                        grid.appendChild(card);
+                    }
+
+                    section.appendChild(grid);
+                    container.appendChild(section);
+                }
+            } catch (e) {
+                console.error("Fehler beim Laden des Modulstatus:", e);
+            } finally {
+                moduleStatusInFlight = false;
+            }
+        }
+
+        function stopModuleStatusTicker() {
+            if (moduleStatusTimer) {
+                clearInterval(moduleStatusTimer);
+                moduleStatusTimer = null;
+            }
+        }
+
+        function startModuleStatusTicker() {
+            stopModuleStatusTicker();
+            if (document.hidden) return;
+            moduleStatusTimer = setInterval(fetchModuleStatus, 5000);
+        }
+
+        document.addEventListener("visibilitychange", () => {
+            if (document.hidden) {
+                stopModuleStatusTicker();
+            } else {
+                fetchModuleStatus();
+                startModuleStatusTicker();
+            }
+        });
+
+        fetchModuleStatus();
+        startModuleStatusTicker();
+    </script>
+</body>
+</html>
