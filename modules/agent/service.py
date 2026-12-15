@@ -3623,14 +3623,6 @@ def autodraft_task(
         return {"ok": False, "error": "task has no file_path"}
     readiness = _check_ollama_readiness(ollama_url=ollama_url, model=model)
     if not readiness.get("ok"):
-        try:
-            from modules.ollama.ollama_control import start_ollama, ollama_running
-            if not ollama_running():
-                start_ollama()
-                readiness = _check_ollama_readiness(ollama_url=ollama_url, model=model)
-        except Exception:
-            pass
-    if not readiness.get("ok"):
         err = f"ollama not ready for autodraft: {readiness.get('error')}"
         logger.warning(
             "[agent] autodraft blocked by ollama readiness | task_id=%s model=%s error=%s base=%s",

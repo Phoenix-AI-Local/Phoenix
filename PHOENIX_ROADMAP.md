@@ -156,7 +156,7 @@
 - [x] **Statischer MoE-Teil-Offload (`-ncmoe`):** Zuverlässige 16 GB AMD-Vulkan-Nutzung ohne Einzelpuffer-OOMs (`Qwen3.6-35B`, `Qwen4-35B` inkl. Engram-CPU-Offload & MTP, `Gemma4-26B-A4B`).
 - [x] **Idle-Watchdog-Stabilisierung:** `touch_activity()` verhindert unbeabsichtigte Server-Shutdowns nach 30 Min. Dauerbetrieb.
 - [x] **OpenClaw-Style Persona & Onboarding (`modules/persona/`):** Neutralisiertes Repo – Nutzername, KI-Rolle, Tonfall und Setup werden beim ersten Start dynamisch über `BOOTSTRAP.md` in `data/persona/` konfiguriert.
-- [x] **Dokumentation & Benchmarks:** Vollständige Übersicht aller 29 System-Module, Hardware-Anforderungen (8 GB / 16 GB VRAM) und Installationsanleitung.
+- [x] **Dokumentation & Benchmarks:** Vollständige Übersicht aller 28 System-Module, Hardware-Anforderungen (8 GB / 16 GB VRAM) und Installationsanleitung.
 
 ---
 
@@ -172,8 +172,9 @@
 
 ## Geplante nächste Meilensteine (`v0.11-alpha+`)
 
-### Version `v0.11-alpha`: Controlled Self-Improvement (with Approval Gate)
+### Version `v0.11-alpha`: Controlled Self-Improvement & Phoenix Web IDE
 - [ ] **Kontrollierte Selbst-Optimierung:** Revisionssichere Selbst-Verbesserung von Phoenix unter 1-Click Human-Approval Guard.
+- [ ] **Phoenix Web / Desktop IDE:** Integrierte Code-IDE auf Basis von Monaco Editor mit Multi-File-Tabs, Diff-Vorschau, integriertem Terminal und Anbindung an den aktuellen Streaming-Agent-Loop (`/api/chat` + Sub-Agenten).
 
 ### Version `v0.12-alpha`: Optionales Fine-Tuning lokaler Spezialisten
 - [ ] **Local Specialist Fine-Tuning:** Training lokaler LoRA/GGUF-Spezialisten (z. B. für schnelle Coder- & Planner-Aufgaben) – optional, da moderne MoE-Modelle (Qwen4/Gemma4) bereits sehr hohe Basisqualität liefern.

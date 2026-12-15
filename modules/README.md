@@ -1,4 +1,4 @@
-# 🧰 Phoenix Modules Overview (v0.09-alpha)
+# Phoenix Modules Overview (v0.09-alpha)
 
 Dieses Dokument beschreibt die Verantwortlichkeiten pro Modul des **Phoenix KI-Systems (v0.09-alpha)**.
 
@@ -13,7 +13,7 @@ Dieses Dokument beschreibt die Verantwortlichkeiten pro Modul des **Phoenix KI-S
 
 ---
 
-## Liste der 29 System-Module
+## Liste der 28 System-Module
 
 | Modul | Hauptaufgabe |
 |---|---|
@@ -34,7 +34,6 @@ Dieses Dokument beschreibt die Verantwortlichkeiten pro Modul des **Phoenix KI-S
 | `memory/` | 6-Layer Multi-Level Gedächtnisspeicher & Vektor-Kontext. |
 | `notifications/` | System-Alert Dispatcher & UI-Toast Benachrichtigungen. |
 | `observability/` | Performance Metrics & System-Monitoring. |
-| `ollama/` | Optionale Ollama-Anbindung & Modell-Fallback. |
 | `persona/` | OpenClaw-Style Persona-Engine, Onboarding & Identitäts-Injektion (`IDENTITY.md`, `SOUL.md`, `USER.md`). |
 | `planner/` | Graph-basierte Ziel-Verfeinerung. |
 | `projects/` | Projektprofile, Git- & Schedule-Kontext. |

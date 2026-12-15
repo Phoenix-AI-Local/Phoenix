@@ -30,7 +30,6 @@ from collections import deque
 import modules.cache as cache_module
 from modules.chat.chat_manager import ChatManager
 from modules.stats.system_monitor import get_system_stats
-from modules.ollama.ollama_control import start_ollama, restart_ollama, stop_ollama
 from modules.core.core_bootstrap import start_all_modules, control_module
 from modules.logger import logger
 from modules.core.module_registry import MODULE_STATUS
@@ -74,7 +73,6 @@ MODULE_META = {
     "storage": {"category": "Systemkern", "critical": True, "stop_blocked": True, "recommended_stop": False},
     "memory": {"category": "Systemkern", "critical": False, "stop_blocked": False, "recommended_stop": True},
     "cache": {"category": "Systemkern", "critical": False, "stop_blocked": False, "recommended_stop": False},
-    "ollama": {"category": "Runtime", "critical": False, "stop_blocked": False, "recommended_stop": False},
     "agent": {"category": "Assistant", "critical": False, "stop_blocked": False, "recommended_stop": True},
     "coder": {"category": "Assistant", "critical": False, "stop_blocked": False, "recommended_stop": True},
     "chat": {"category": "Assistant", "critical": False, "stop_blocked": False, "recommended_stop": False},
@@ -977,9 +975,7 @@ def _system_health_file_checks() -> list[dict]:
         os.path.join("templates", "logs.html"),
         os.path.join("templates", "remote.html"),
     ]
-    optional = [
-        "phoenix-dev-setup.ps1",
-    ]
+    optional = []
 
     out = []
     for p in required:
@@ -2176,21 +2172,6 @@ def api_system_full_functional_test():
     code = 200 if combined_ok else 503
     return jsonify(payload), code
 
-@app.route("/start")
-def start():
-    start_ollama()
-    return redirect("/")
-
-@app.route("/restart")
-def restart():
-    restart_ollama()
-    return redirect("/")
-
-@app.route("/stop")
-def stop():
-    stop_ollama()
-    return redirect("/")
-
 @app.route("/clear")
 def clear():
     chat_manager.save_chat([])
@@ -2404,99 +2385,6 @@ def backup_view_page():
 @app.route("/remote_view")
 def remote_view_page():
     return render_template("remote.html")
-
-
-# =========================================
-# DESKTOP IDE WORKSPACE APIS
-# =========================================
-
-@app.route("/ide")
-@app.route("/ide_view")
-def ide_view_page():
-    return render_template("ide.html")
-
-
-@app.route("/api/workspace/tree", methods=["GET"])
-def api_workspace_tree():
-    root_dir = assistant_root()
-    ignored = {".git", "venv", "node_modules", "__pycache__", ".idea", ".vscode"}
-
-    def build_tree(path):
-        name = os.path.basename(path)
-        rel_path = os.path.relpath(path, root_dir).replace("\\", "/")
-        if rel_path == ".":
-            rel_path = ""
-
-        if os.path.isdir(path):
-            children = []
-            try:
-                items = sorted(os.listdir(path))
-                for item in items:
-                    if item in ignored or item.startswith("."):
-                        continue
-                    child_path = os.path.join(path, item)
-                    children.append(build_tree(child_path))
-            except Exception:
-                pass
-            return {
-                "name": name if rel_path else "assistant",
-                "path": rel_path,
-                "type": "directory",
-                "children": children,
-            }
-        else:
-            try:
-                fsize = os.path.getsize(path)
-            except Exception:
-                fsize = 0
-            return {
-                "name": name,
-                "path": rel_path,
-                "type": "file",
-                "size": fsize,
-            }
-
-    tree = build_tree(root_dir)
-    return jsonify({"ok": True, "tree": tree})
-
-
-@app.route("/api/workspace/file_content", methods=["GET", "POST"])
-def api_workspace_file_content():
-    if request.method == "GET":
-        rel_path = request.args.get("path", "").strip()
-        if not rel_path:
-            return jsonify({"ok": False, "error": "path parameter is required"}), 400
-
-        resolved = resolve_target(rel_path, for_write=False)
-        if not resolved.get("ok"):
-            return jsonify(resolved), 400
-
-        read_res = read_text(resolved["abs_path"])
-        return jsonify(read_res)
-
-    elif request.method == "POST":
-        data = request.get_json(silent=True) or {}
-        rel_path = str(data.get("path", "")).strip()
-        content = str(data.get("content", ""))
-
-        if not rel_path:
-            return jsonify({"ok": False, "error": "path parameter is required"}), 400
-
-        resolved = resolve_target(rel_path, for_write=True)
-        if not resolved.get("ok"):
-            return jsonify(resolved), 400
-
-        abs_path = resolved["abs_path"]
-        try:
-            if os.path.isfile(abs_path):
-                bak_path = abs_path + ".bak"
-                shutil.copy2(abs_path, bak_path)
-            with open(abs_path, "w", encoding="utf-8") as f:
-                f.write(content)
-            return jsonify({"ok": True, "message": f"Datei {rel_path} gespeichert."})
-        except Exception as exc:
-            return jsonify({"ok": False, "error": str(exc)}), 500
-
 
 
 @app.route("/api/remote/tools", methods=["GET"])
