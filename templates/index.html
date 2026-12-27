@@ -2,9 +2,16 @@
 <html lang="de">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0b1120">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Phoenix AI">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='phoenix-icon.svg') }}">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='phoenix-icon.svg') }}">
     <title>Phoenix AI - Control Center</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}?v=27">
+    <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}?v=28">
 </head>
 <body>
 
@@ -149,7 +156,7 @@
                 <div class="telemetry-row" style="margin-top: 10px;">
                     <div class="telemetry-label">
                         <span>Kontext</span>
-                        <strong id="ctx-usage-val" style="color: #e2e8f0;">0 / 16.384 (0%)</strong>
+                        <strong id="ctx-usage-val" style="color: #e2e8f0;">0 / 32.768 (0%)</strong>
                     </div>
                     <div class="telemetry-bar-bg">
                         <div id="ctx-usage-bar" class="telemetry-bar-fill" style="width: 0%; background: linear-gradient(90deg, #10b981, #38bdf8);"></div>
@@ -181,7 +188,8 @@
                     <button type="button" onclick="location.href='/governance'" class="btn btn-sm btn-primary" style="grid-column: span 2; margin-top: 6px; background: linear-gradient(135deg, #059669, #10b981);">🛡️ Governance & Telemetrie</button>
                     <button type="button" onclick="location.href='/llm_studio'" class="btn btn-sm btn-primary" style="grid-column: span 2; margin-top: 6px;">⚙️ LLM Studio & Fine-Tuning</button>
                     <button type="button" onclick="startPhoenixOnboarding()" class="btn btn-sm" style="background: rgba(168, 85, 247, 0.18); color: #d8b4fe; border: 1px solid rgba(168, 85, 247, 0.35); margin-top: 6px;">✨ Onboarding</button>
-                    <button type="button" onclick="try{localStorage.removeItem('phoenix_last_llm_status')}catch(e){}; location.href='/clear'" class="btn btn-sm" style="background: rgba(255,255,255,0.08); color: #ccc; margin-top: 6px;">🧹 Chat leeren</button>
+                    <button type="button" id="btn-memory-hygiene" onclick="runMemoryHygiene()" class="btn btn-sm" style="background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.35); margin-top: 6px;" title="Doppelte & abgelaufene Fakten im Memory Brain bereinigen">🧹 Gedächtnis</button>
+                    <button type="button" onclick="try{localStorage.removeItem('phoenix_last_llm_status')}catch(e){}; location.href='/clear'" class="btn btn-sm" style="grid-column: span 2; background: rgba(255,255,255,0.08); color: #ccc; margin-top: 6px;">🗑️ Chat leeren</button>
                 </div>
             </div>
 
@@ -540,6 +548,51 @@
             }
         }
         refreshActiveModelName();
+
+        async function refreshChatContextEstimate() {
+            try {
+                const r = await fetch("/api/chat/context_status");
+                if (!r.ok) return;
+                const d = await r.json();
+                if (!d.ok) return;
+                const valEl = document.getElementById("ctx-usage-val");
+                const barEl = document.getElementById("ctx-usage-bar");
+                if (valEl && barEl) {
+                    const maxK = (d.max_ctx || 32768).toLocaleString("de-DE");
+                    const usedK = (d.used_tokens_est || 0).toLocaleString("de-DE");
+                    const pct = Math.min(100, Math.round(d.pct || 0));
+                    valEl.textContent = `~${usedK} / ${maxK} (${pct}%)`;
+                    barEl.style.width = `${pct}%`;
+                    barEl.style.background = pct >= 80
+                        ? "linear-gradient(90deg, #f59e0b, #ef4444)"
+                        : "linear-gradient(90deg, #10b981, #38bdf8)";
+                }
+            } catch (e) {}
+        }
+        refreshChatContextEstimate();
+        setInterval(refreshChatContextEstimate, 8000);
+
+        async function runMemoryHygiene() {
+            const btn = document.getElementById("btn-memory-hygiene");
+            if (btn) { btn.disabled = true; btn.textContent = "⏳ Prüfe…"; }
+            try {
+                const r = await fetch("/api/memory/hygiene", { method: "POST" });
+                const d = await r.json();
+                if (d.ok) {
+                    alert(`🧹 Memory-Hygiene fertig!\n\nGeprüft: ${d.scanned}\nEntfernte Duplikate: ${d.removed_duplicates}\nAbgelaufen/Leer entfernt: ${d.removed_expired}\nAktiv behalten: ${d.kept}`);
+                } else {
+                    alert("Fehler bei Memory-Hygiene.");
+                }
+            } catch (e) {
+                alert("Fehler: " + e.message);
+            } finally {
+                if (btn) { btn.disabled = false; btn.textContent = "🧹 Gedächtnis"; }
+            }
+        }
+
+        if ("serviceWorker" in navigator) {
+            navigator.serviceWorker.register("/sw.js").catch(() => {});
+        }
     </script>
 </body>
 </html>

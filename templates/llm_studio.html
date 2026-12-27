@@ -185,6 +185,114 @@
             </div>
         </div>
 
+        <!-- CARD: LLM ENGINE CONFIG (data/llm_config.json) -->
+        <div class="glass-panel" style="margin-top: 20px;">
+            <div class="glass-panel-header">
+                <div class="glass-panel-title">
+                    <span style="color: #38bdf8;">⚙️ LLM-Engine-Konfiguration (<code>data/llm_config.json</code>)</span>
+                </div>
+                <div style="display:flex; gap:8px; align-items:center;">
+                    <span id="cfg-status-badge" class="badge badge-info">Bereit</span>
+                    <button class="btn btn-sm btn-secondary" type="button" onclick="toggleCfgJson()">📝 Raw JSON</button>
+                </div>
+            </div>
+            <div class="glass-panel-body">
+                <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 14px;">
+                    Jedes lokale GGUF-Modell wird automatisch nach Architektur (<strong>Dense</strong> / <strong>MoE</strong>) und Dateigröße einer Kategorie zugeordnet.
+                    Speicherort: <code id="cfg-file-path">data/llm_config.json</code> (hier oder direkt im Texteditor bearbeitbar).
+                </p>
+
+                <div id="cfg-form-grid">
+                    <!-- 1. GLOBAL DEFAULTS -->
+                    <div style="font-size:0.78rem; font-weight:700; text-transform:uppercase; color:#60a5fa; letter-spacing:0.05em; margin-bottom:8px;">
+                        1. Globale Engine-Defaults (gelten für alle Modelle)
+                    </div>
+                    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px;">
+                        <div>
+                            <label style="display:block; font-size:0.74rem; color:#94a3b8; margin-bottom:4px;">GPU-Layer (-ngl)</label>
+                            <input id="cfg-ngl" type="number" min="0" max="999" style="width:100%; background:#0b1222; color:#fff; border:1px solid var(--border-color); border-radius:8px; padding:7px 9px;">
+                        </div>
+                        <div>
+                            <label style="display:block; font-size:0.74rem; color:#94a3b8; margin-bottom:4px;">KV-Cache K (-ctk)</label>
+                            <select id="cfg-ctk" style="width:100%; background:#0b1222; color:#fff; border:1px solid var(--border-color); border-radius:8px; padding:7px 9px;">
+                                <option value="f16">f16</option><option value="q8_0">q8_0</option><option value="q4_0">q4_0</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label style="display:block; font-size:0.74rem; color:#94a3b8; margin-bottom:4px;">KV-Cache V (-ctv)</label>
+                            <select id="cfg-ctv" style="width:100%; background:#0b1222; color:#fff; border:1px solid var(--border-color); border-radius:8px; padding:7px 9px;">
+                                <option value="f16">f16</option><option value="q8_0">q8_0</option><option value="q4_0">q4_0</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label style="display:block; font-size:0.74rem; color:#94a3b8; margin-bottom:4px;">Reasoning-Budget</label>
+                            <input id="cfg-reasoning" type="number" min="-1" max="8192" style="width:100%; background:#0b1222; color:#fff; border:1px solid var(--border-color); border-radius:8px; padding:7px 9px;">
+                        </div>
+                        <div style="grid-column: 1 / -1; display:flex; flex-wrap:wrap; gap:18px; align-items:center; padding-top:2px;">
+                            <label style="display:inline-flex; align-items:center; gap:6px; font-size:0.82rem; color:#e2e8f0; cursor:pointer;"><input type="checkbox" id="cfg-fa"> Flash Attention (-fa on)</label>
+                            <label style="display:inline-flex; align-items:center; gap:6px; font-size:0.82rem; color:#e2e8f0; cursor:pointer;"><input type="checkbox" id="cfg-mtp"> MTP Speculative Decoding (falls im GGUF vorhanden)</label>
+                        </div>
+                        <div style="grid-column: 1 / -1;">
+                            <label style="display:block; font-size:0.74rem; color:#94a3b8; margin-bottom:4px;">Extra llama-server Flags (optional, z. B. <code>--threads 8</code>)</label>
+                            <input id="cfg-extra" type="text" placeholder="Optional zusätzliche CLI-Argumente" style="width:100%; background:#0b1222; color:#fff; border:1px solid var(--border-color); border-radius:8px; padding:7px 9px; font-family:monospace;">
+                        </div>
+                    </div>
+
+                    <!-- 2. UNIVERSAL CATEGORIES -->
+                    <div style="font-size:0.78rem; font-weight:700; text-transform:uppercase; color:#34d399; letter-spacing:0.05em; margin-bottom:8px;">
+                        2. Universelle Modell-Kategorien (Auto-Erkennung für jedes GGUF)
+                    </div>
+                    <div style="overflow-x:auto; margin-bottom:16px; border:1px solid var(--border-color); border-radius:10px; background:rgba(7,12,23,0.65);">
+                        <table style="width:100%; border-collapse:collapse; font-size:0.8rem;">
+                            <thead>
+                                <tr style="text-align:left; color:#94a3b8; border-bottom:1px solid var(--border-color);">
+                                    <th style="padding:8px 10px;">Kategorie</th>
+                                    <th style="padding:8px 10px;">Kontext (-c)</th>
+                                    <th style="padding:8px 10px;">Batch (-b)</th>
+                                    <th style="padding:8px 10px;">uBatch (-ub)</th>
+                                    <th style="padding:8px 10px;">CPU-MoE (-ncmoe)</th>
+                                    <th style="padding:8px 10px;">load-mode none</th>
+                                </tr>
+                            </thead>
+                            <tbody id="cfg-categories-tbody"></tbody>
+                        </table>
+                    </div>
+
+                    <!-- 3. OPTIONAL MODEL OVERRIDES -->
+                    <div style="font-size:0.78rem; font-weight:700; text-transform:uppercase; color:#c084fc; letter-spacing:0.05em; margin-bottom:8px;">
+                        3. Modell-Spezifische Overrides (optional – weitere einfach im Raw JSON ergänzen)
+                    </div>
+                    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
+                        <div>
+                            <label style="display:block; font-size:0.74rem; color:#94a3b8; margin-bottom:4px;">Qwen4 CPU-MoE (-ncmoe)</label>
+                            <input id="cfg-qwen4-ncmoe" type="number" min="0" max="128" style="width:100%; background:#0b1222; color:#fff; border:1px solid var(--border-color); border-radius:8px; padding:7px 9px;">
+                        </div>
+                        <div>
+                            <label style="display:block; font-size:0.74rem; color:#94a3b8; margin-bottom:4px;">Gemma4 CPU-MoE (-ncmoe)</label>
+                            <input id="cfg-gemma4-ncmoe" type="number" min="0" max="128" style="width:100%; background:#0b1222; color:#fff; border:1px solid var(--border-color); border-radius:8px; padding:7px 9px;">
+                        </div>
+                        <div>
+                            <label style="display:block; font-size:0.74rem; color:#94a3b8; margin-bottom:4px;">Qwen3.6 CPU-MoE (-ncmoe)</label>
+                            <input id="cfg-qwen36-ncmoe" type="number" min="0" max="128" style="width:100%; background:#0b1222; color:#fff; border:1px solid var(--border-color); border-radius:8px; padding:7px 9px;">
+                        </div>
+                        <div style="display:flex; align-items:flex-end; padding-bottom:6px;">
+                            <label style="display:inline-flex; align-items:center; gap:6px; font-size:0.82rem; color:#e2e8f0; cursor:pointer;"><input type="checkbox" id="cfg-engram"> Qwen4 Engram CPU-Offload</label>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="cfg-json-wrap" style="display:none; margin-top:10px;">
+                    <textarea id="cfg-raw-json" style="width:100%; min-height:320px; background:#070c17; color:#e2e8f0; border:1px solid var(--border-color); border-radius:8px; padding:10px; font-family:Consolas, monospace; font-size:0.8rem;"></textarea>
+                </div>
+
+                <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:16px;">
+                    <button class="btn btn-primary" type="button" onclick="saveLlmConfig(false)">💾 Speichern</button>
+                    <button class="btn btn-success" type="button" onclick="saveLlmConfig(true)">💾 Speichern &amp; VRAM neu laden</button>
+                    <button class="btn btn-secondary" type="button" onclick="resetLlmConfig()" style="margin-left:auto;">↺ Standardwerte</button>
+                </div>
+            </div>
+        </div>
+
     </div>
 
     <!-- JAVASCRIPT -->
@@ -211,9 +319,12 @@
                         return `
                             <div class="model-card-row" style="${isThisLoaded ? 'border: 1px solid #10b981; background: rgba(16, 185, 129, 0.08);' : ''}">
                                 <div>
-                                    <div style="display: flex; align-items: center; gap: 8px;">
+                                    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                                         <strong style="color: #fff; font-size: 1rem;">${m.name}</strong>
                                         <span class="badge badge-info">${m.size_gb} GB</span>
+                                        ${m.category ? `<span class="badge badge-purple" title="Auto-Kategorie">${m.category}${m.matched_override ? ' · ' + m.matched_override : ''}</span>` : ''}
+                                        ${m.effective_ctx ? `<span class="badge badge-secondary" style="font-size:0.7rem;">ctx ${m.effective_ctx}${m.effective_ncmoe ? ' · ncmoe ' + m.effective_ncmoe : ''}</span>` : ''}
+                                        ${m.vision_capable ? `<span class="badge badge-success" style="font-size:0.7rem;">👁 Vision</span>` : ''}
                                     </div>
                                     <div style="font-size: 0.76rem; color: #94a3b8; margin-top: 4px; font-family: monospace;">${m.path}</div>
                                 </div>
@@ -380,7 +491,141 @@
             loadTelemetry();
         }
 
-        document.addEventListener("DOMContentLoaded", loadTelemetry);
+        let _loadedLlmConfig = null;
+        let _cfgJsonMode = false;
+        const _CAT_ORDER = ["dense_small", "dense_medium", "dense_large", "moe_medium", "moe_large"];
+
+        function renderCategoryRows(cats) {
+            const tbody = document.getElementById("cfg-categories-tbody");
+            if (!tbody) return;
+            const keys = [...new Set([..._CAT_ORDER, ...Object.keys(cats || {})])].filter(k => cats && cats[k]);
+            tbody.innerHTML = keys.map(k => {
+                const c = cats[k] || {};
+                const isMoe = k.startsWith("moe");
+                return `
+                    <tr data-cat="${k}" style="border-bottom:1px solid rgba(148,163,184,0.12);">
+                        <td style="padding:8px 10px;">
+                            <div style="font-weight:600; color:#f1f5f9;"><code>${k}</code></div>
+                            <div style="font-size:0.72rem; color:#94a3b8;">${c.label || ""}</div>
+                        </td>
+                        <td style="padding:6px 8px;"><input data-f="ctx" type="number" step="1024" min="1024" max="131072" value="${c.ctx ?? 16384}" style="width:92px; background:#0b1222; color:#fff; border:1px solid var(--border-color); border-radius:6px; padding:5px 7px;"></td>
+                        <td style="padding:6px 8px;"><input data-f="batch_size" type="number" step="64" min="64" max="8192" value="${c.batch_size ?? 1024}" style="width:78px; background:#0b1222; color:#fff; border:1px solid var(--border-color); border-radius:6px; padding:5px 7px;"></td>
+                        <td style="padding:6px 8px;"><input data-f="ubatch_size" type="number" step="64" min="64" max="4096" value="${c.ubatch_size ?? 256}" style="width:78px; background:#0b1222; color:#fff; border:1px solid var(--border-color); border-radius:6px; padding:5px 7px;"></td>
+                        <td style="padding:6px 8px;"><input data-f="ncmoe" type="number" min="0" max="128" value="${c.ncmoe ?? 0}" ${isMoe ? "" : "disabled"} style="width:70px; background:#0b1222; color:${isMoe ? '#fff' : '#64748b'}; border:1px solid var(--border-color); border-radius:6px; padding:5px 7px;"></td>
+                        <td style="padding:6px 8px; text-align:center;"><input data-f="load_mode_none" type="checkbox" ${c.load_mode_none !== false ? "checked" : ""}></td>
+                    </tr>
+                `;
+            }).join("");
+        }
+
+        async function loadLlmConfig() {
+            try {
+                const r = await fetch("/api/llm/config");
+                const d = await r.json();
+                if (!d.ok || !d.config) return;
+                _loadedLlmConfig = d.config;
+                if (d.path) document.getElementById("cfg-file-path").textContent = d.path;
+                const g = d.config.global || {};
+                const cats = d.config.categories || {};
+                const ov = d.config.model_overrides || {};
+                document.getElementById("cfg-ngl").value = g.n_gpu_layers ?? 99;
+                document.getElementById("cfg-ctk").value = g.cache_type_k || "q8_0";
+                document.getElementById("cfg-ctv").value = g.cache_type_v || "q4_0";
+                document.getElementById("cfg-reasoning").value = g.reasoning_budget ?? 256;
+                document.getElementById("cfg-fa").checked = g.flash_attn !== false;
+                document.getElementById("cfg-mtp").checked = g.mtp_enabled !== false;
+                document.getElementById("cfg-extra").value = g.extra_args || "";
+                renderCategoryRows(cats);
+                document.getElementById("cfg-qwen4-ncmoe").value = (ov.qwen4 || {}).ncmoe ?? 22;
+                document.getElementById("cfg-gemma4-ncmoe").value = (ov.gemma4 || {}).ncmoe ?? 6;
+                document.getElementById("cfg-qwen36-ncmoe").value = (ov["qwen3.6"] || {}).ncmoe ?? 12;
+                document.getElementById("cfg-engram").checked = (ov.qwen4 || {}).engram_cpu_offload !== false;
+                document.getElementById("cfg-raw-json").value = JSON.stringify(d.config, null, 2);
+            } catch (e) {}
+        }
+
+        function collectCfgFromForm() {
+            const cfg = JSON.parse(JSON.stringify(_loadedLlmConfig || { global: {}, categories: {}, model_overrides: {} }));
+            cfg.global = cfg.global || {};
+            cfg.categories = cfg.categories || {};
+            cfg.model_overrides = cfg.model_overrides || {};
+            cfg.global.n_gpu_layers = Number(document.getElementById("cfg-ngl").value || 99);
+            cfg.global.cache_type_k = document.getElementById("cfg-ctk").value;
+            cfg.global.cache_type_v = document.getElementById("cfg-ctv").value;
+            cfg.global.reasoning_budget = Number(document.getElementById("cfg-reasoning").value || 256);
+            cfg.global.flash_attn = document.getElementById("cfg-fa").checked;
+            cfg.global.mtp_enabled = document.getElementById("cfg-mtp").checked;
+            cfg.global.extra_args = document.getElementById("cfg-extra").value.trim();
+
+            document.querySelectorAll("#cfg-categories-tbody tr[data-cat]").forEach(tr => {
+                const k = tr.getAttribute("data-cat");
+                cfg.categories[k] = cfg.categories[k] || {};
+                cfg.categories[k].ctx = Number(tr.querySelector('input[data-f="ctx"]').value || 16384);
+                cfg.categories[k].batch_size = Number(tr.querySelector('input[data-f="batch_size"]').value || 1024);
+                cfg.categories[k].ubatch_size = Number(tr.querySelector('input[data-f="ubatch_size"]').value || 256);
+                cfg.categories[k].ncmoe = Number(tr.querySelector('input[data-f="ncmoe"]').value || 0);
+                cfg.categories[k].load_mode_none = tr.querySelector('input[data-f="load_mode_none"]').checked;
+            });
+
+            cfg.model_overrides.qwen4 = cfg.model_overrides.qwen4 || {};
+            cfg.model_overrides.gemma4 = cfg.model_overrides.gemma4 || {};
+            cfg.model_overrides["qwen3.6"] = cfg.model_overrides["qwen3.6"] || {};
+            cfg.model_overrides.qwen4.ncmoe = Number(document.getElementById("cfg-qwen4-ncmoe").value || 22);
+            cfg.model_overrides.qwen4.engram_cpu_offload = document.getElementById("cfg-engram").checked;
+            cfg.model_overrides.gemma4.ncmoe = Number(document.getElementById("cfg-gemma4-ncmoe").value || 6);
+            cfg.model_overrides["qwen3.6"].ncmoe = Number(document.getElementById("cfg-qwen36-ncmoe").value || 12);
+            return cfg;
+        }
+
+        function toggleCfgJson() {
+            _cfgJsonMode = !_cfgJsonMode;
+            if (_cfgJsonMode) {
+                document.getElementById("cfg-raw-json").value = JSON.stringify(collectCfgFromForm(), null, 2);
+            }
+            document.getElementById("cfg-form-grid").style.display = _cfgJsonMode ? "none" : "block";
+            document.getElementById("cfg-json-wrap").style.display = _cfgJsonMode ? "block" : "none";
+        }
+
+        async function saveLlmConfig(unloadServer) {
+            const badge = document.getElementById("cfg-status-badge");
+            let payloadCfg;
+            try {
+                payloadCfg = _cfgJsonMode ? JSON.parse(document.getElementById("cfg-raw-json").value) : collectCfgFromForm();
+            } catch (err) {
+                alert("Ungültiges JSON: " + err.message);
+                return;
+            }
+            badge.textContent = "Speichere…";
+            const r = await fetch("/api/llm/config", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ config: payloadCfg, unload_server: !!unloadServer })
+            });
+            const d = await r.json();
+            if (d.ok) {
+                badge.textContent = unloadServer ? "Gespeichert & VRAM entladen!" : "Gespeichert!";
+                await loadLlmConfig();
+                if (unloadServer) loadTelemetry();
+            } else {
+                badge.textContent = "Fehler";
+            }
+        }
+
+        async function resetLlmConfig() {
+            if (!confirm("LLM-Konfiguration auf Standardwerte zurücksetzen?")) return;
+            await fetch("/api/llm/config", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ reset: true, unload_server: false })
+            });
+            await loadLlmConfig();
+            document.getElementById("cfg-status-badge").textContent = "Standardwerte wiederhergestellt";
+        }
+
+        document.addEventListener("DOMContentLoaded", () => {
+            loadTelemetry();
+            loadLlmConfig();
+        });
     </script>
 </body>
 </html>

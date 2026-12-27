@@ -4,6 +4,35 @@ Alle wichtigen Änderungen, Versionen und Erweiterungen des Phoenix KI-Systems.
 
 ---
 
+## [v0.10.0-alpha] - 2026-12-27 (Phoenix Game Studio, Modular Core, Universal LLM Config, Memory Brain 2.0 & Mobile PWA)
+
+> [!IMPORTANT]
+> **Meilenstein:** Release von **Version v0.10.0-alpha**. Großes Architektur-, Memory- und Feature-Upgrade: Neues **Phoenix Game Studio (`/gamedev`)** mit Headless-Blender & Vision-Check, massive **Entschlackung von `app.py` (−69 %)**, universelle **auto-kategorisierte `data/llm_config.json`** inkl. GUI-Editor im Control Center, **Memory Brain 2.0** (lokale semantische Suche + Hygiene + 32k dynamischer Kontext) sowie **Tailscale- & Mobile-PWA-Support**.
+
+### 🚀 Neue Features
+- **Phoenix Game Studio (`modules/gamedev/`, `/gamedev`):**
+  - Autonomer Game-Dev-Agenten-Loop für Web-2D/3D-Spiele (HTML5 Canvas & Three.js) mit Live-Spielvorschau und Dual-Parser (JSON + Qwen3/4 XML Tool-Calls).
+  - **Headless Blender 3D-Engine (`blender_engine.py`):** Automatische `.glb`-Generierung inkl. 768×768 Vorschau-Render.
+  - **Asset- & Vision-Engine (`asset_engine.py`):** Lokale Textur-/Sprite-Generierung (`sd-cli` Vulkan) und visueller Self-Check via automatischer `--mmproj`-Erkennung.
+  - **Modularer GDD-Konzeptplaner (`docs/`):** Strukturierte Spielkonzepte (`00_VISION.md`, `plan_only`), Live-Telemetrie (`t/s`, GPU, Kontext) und bidirektionale Anbindung an die Phoenix Knowledge Base.
+- **Universelle LLM-Konfiguration (`data/llm_config.json`, `modules/llm/native_engine.py`):**
+  - Automatische Klassifizierung beliebiger GGUF-Modelle (inkl. Multi-Part-Splits) in 5 universelle Kategorien (`dense_small`, `dense_medium`, `dense_large`, `moe_medium`, `moe_large`) plus optionale `model_overrides`.
+  - Bearbeitbar direkt im **Desktop Server Control Center** (neuer Tab **`⚙️ LLM-Konfiguration`** in `phoenix_control.py`), im **LLM Studio (`/llm_studio`)** oder in jedem Texteditor.
+- **Memory Brain 2.0 (`modules/memory/semantic_search.py`, `modules/memory/api.py`, `modules/chat/api.py`):**
+  - Zero-Dependency CPU-Bedeutungs- & Ähnlichkeitssuche (< 2 ms, 0 MB VRAM) mit deutschem/englischem Stemming, N-Gramm-TF-IDF und Konzept-Matching.
+  - **1-Klick Memory-Hygiene (`POST /api/memory/hygiene` + Dashboard-Button):** Entfernt abgelaufene, leere und semantisch doppelte Einträge.
+  - **Dynamischer 32k-Kontext:** Standard-Kontext für MoE-Modelle auf `32.768` Tokens erhöht (`dense_small`: `24.576`); Chat-Verlauf (bis 36 Nachrichten) skaliert automatisch mit `ctx`.
+  - Zeitstempel-basierte Widerspruchs-Auflösung, stilles Auto-Lernen wichtiger Nutzer-Fakten und Live-Kontext-Anzeige (`/api/chat/context_status`).
+- **Tailscale Remote Access & Mobile PWA (`app.py`, `static/manifest.json`, `static/sw.js`, `static/dashboard.css`):**
+  - Localhost-Security-Guard erlaubt jetzt zusätzlich **Tailscale IPv4 (`100.64.0.0/10`)** und **MagicDNS (`*.ts.net`)** bei weiterhin striktem Schutz gegen fremde Hosts/CSRF.
+  - Installierbare Progressive Web App („Zum Startbildschirm hinzufügen“ inkl. Icon & responsivem Smartphone-Layout).
+
+### 🧹 Architektur & Stabilität
+- **`app.py` Refactoring (3.284 → 1.020 Zeilen, −69 %):** Auslagerung in 9 saubere API-Module (`modules/remote/api.py`, `modules/coder/api.py`, `modules/filescanner/api.py`, `modules/system_health/api.py` & `checks.py`, `modules/core/pages.py`, `modules/memory/api.py`, `modules/persona/api.py`, `modules/chat/api.py`) → Kaltstart auf ~1,6 s beschleunigt.
+- **Vulkan OOM-Schutz:** Standard-`-ncmoe` für `Qwen4-35B-A3B` auf `22` und `Gemma4-26B-A4B` auf `6` angehoben für sicheren VRAM-Puffer im Multitasking.
+
+---
+
 ## [v0.09-alpha] - 2026-12-15 (Vulkan MoE Engine, Qwen4/Gemma4 Support & Persona-Modul)
 
 > [!IMPORTANT]

@@ -1,0 +1,641 @@
+<!doctype html>
+<html lang="de">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phoenix Game Studio</title>
+    <style>
+        :root {
+            --bg: #070b14;
+            --panel: #0d1424;
+            --panel-2: #121c31;
+            --border: rgba(56, 189, 248, 0.22);
+            --accent: #38bdf8;
+            --accent-2: #a855f7;
+            --text: #f1f5f9;
+            --muted: #94a3b8;
+            --ok: #22c55e;
+            --err: #ef4444;
+        }
+        * { box-sizing: border-box; }
+        html, body {
+            margin: 0; padding: 0; height: 100%; overflow: hidden;
+            background: var(--bg); color: var(--text);
+            font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+        }
+        .studio-shell {
+            display: flex; flex-direction: column; height: 100vh;
+        }
+        .studio-grid {
+            flex: 1; min-height: 0;
+            display: grid;
+            grid-template-columns: 270px minmax(360px, 1fr) minmax(420px, 1.15fr);
+            gap: 10px;
+            padding: 10px;
+        }
+        .pane {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            display: flex; flex-direction: column;
+            min-height: 0; overflow: hidden;
+        }
+        .pane-head {
+            padding: 10px 12px;
+            background: rgba(15, 23, 42, 0.85);
+            border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+            display: flex; align-items: center; justify-content: space-between; gap: 8px;
+            font-size: 0.82rem; font-weight: 700;
+        }
+        .badge {
+            font-size: 0.68rem; padding: 2px 7px; border-radius: 999px;
+            background: rgba(56, 189, 248, 0.14); color: #7dd3fc;
+            border: 1px solid rgba(56, 189, 248, 0.3);
+        }
+        .badge.ok { background: rgba(34, 197, 94, 0.14); color: #86efac; border-color: rgba(34, 197, 94, 0.35); }
+        .badge.warn { background: rgba(245, 158, 11, 0.14); color: #fcd34d; border-color: rgba(245, 158, 11, 0.35); }
+        .badge.err { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border-color: rgba(239, 68, 68, 0.4); }
+        .btn {
+            background: rgba(56, 189, 248, 0.16); color: #e0f2fe;
+            border: 1px solid rgba(56, 189, 248, 0.4); border-radius: 8px;
+            padding: 5px 10px; font-size: 0.76rem; font-weight: 600; cursor: pointer;
+        }
+        .btn:hover { background: rgba(56, 189, 248, 0.28); }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn.primary { background: linear-gradient(135deg, #0284c7, #7c3aed); border-color: transparent; color: #fff; }
+        .btn.danger { background: rgba(239, 68, 68, 0.18); border-color: rgba(239, 68, 68, 0.45); color: #fecaca; }
+        .btn.ghost { background: transparent; border-color: rgba(148, 163, 184, 0.25); color: var(--muted); }
+        .scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 10px; }
+
+        /* Left Sidebar */
+        .sec-label { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 10px 0 6px; }
+        .proj-item, .file-item {
+            padding: 6px 8px; border-radius: 7px; font-size: 0.78rem;
+            cursor: pointer; display: flex; justify-content: space-between; align-items: center;
+            color: #cbd5e1;
+        }
+        .proj-item:hover, .file-item:hover { background: rgba(56, 189, 248, 0.1); }
+        .proj-item.active { background: rgba(56, 189, 248, 0.2); color: #fff; font-weight: 600; }
+        .asset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+        .asset-card {
+            background: var(--panel-2); border: 1px solid rgba(148, 163, 184, 0.16);
+            border-radius: 8px; overflow: hidden; cursor: pointer;
+        }
+        .asset-card img { width: 100%; height: 76px; object-fit: cover; display: block; background: #090f1d; }
+        .asset-card .cap { font-size: 0.66rem; padding: 4px 6px; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        /* Chat Pane */
+        .msg {
+            margin-bottom: 10px; padding: 10px 12px; border-radius: 10px;
+            font-size: 0.84rem; line-height: 1.48; white-space: pre-wrap; word-break: break-word;
+        }
+        .msg.user { background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.3); margin-left: 24px; }
+        .msg.assistant { background: var(--panel-2); border: 1px solid rgba(148, 163, 184, 0.16); margin-right: 14px; }
+        .step-list { display: flex; flex-direction: column; gap: 5px; margin-bottom: 8px; }
+        .step-chip {
+            font-size: 0.72rem; padding: 5px 8px; border-radius: 7px;
+            background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(148, 163, 184, 0.2);
+            color: #cbd5e1;
+        }
+        .step-chip img { max-width: 180px; border-radius: 6px; margin-top: 6px; display: block; border: 1px solid rgba(56, 189, 248, 0.35); }
+        .vision-box { margin-top: 5px; padding: 5px 7px; border-radius: 6px; background: rgba(168, 85, 247, 0.12); border: 1px solid rgba(168, 85, 247, 0.3); color: #e9d5ff; font-size: 0.72rem; }
+        .chat-bar {
+            padding: 10px; border-top: 1px solid rgba(148, 163, 184, 0.16);
+            display: flex; flex-direction: column; gap: 6px; background: rgba(10, 15, 28, 0.9);
+        }
+        .chat-bar textarea {
+            width: 100%; min-height: 58px; max-height: 150px; resize: vertical;
+            background: #0b1222; color: #f8fafc; border: 1px solid rgba(148, 163, 184, 0.28);
+            border-radius: 8px; padding: 8px 10px; font-size: 0.84rem; font-family: inherit; outline: none;
+        }
+        .chat-bar textarea:focus { border-color: var(--accent); }
+
+        /* Right Live Preview */
+        .preview-wrap { flex: 1; min-height: 0; position: relative; background: #050811; }
+        #game-frame { width: 100%; height: 100%; border: none; display: block; background: #050811; }
+        .err-strip {
+            display: none; padding: 7px 10px; background: rgba(127, 29, 29, 0.45);
+            border-top: 1px solid rgba(239, 68, 68, 0.45);
+            font-size: 0.74rem; color: #fecaca; align-items: center; justify-content: space-between; gap: 8px;
+        }
+        .err-strip.show { display: flex; }
+
+        /* Modals */
+        .modal-bg {
+            position: fixed; inset: 0; background: rgba(2, 6, 23, 0.78);
+            display: none; align-items: center; justify-content: center; z-index: 999;
+        }
+        .modal-bg.open { display: flex; }
+        .modal-box {
+            width: min(720px, 92vw); max-height: 86vh; background: var(--panel);
+            border: 1px solid var(--border); border-radius: 14px;
+            display: flex; flex-direction: column; overflow: hidden;
+        }
+        .modal-body { padding: 14px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+        .modal-body input, .modal-body select, .modal-body textarea {
+            width: 100%; background: #091020; color: #f8fafc;
+            border: 1px solid rgba(148, 163, 184, 0.28); border-radius: 8px; padding: 8px 10px; font-size: 0.84rem;
+        }
+    </style>
+</head>
+<body>
+<div class="studio-shell">
+    {% include 'topbar.html' %}
+
+    <div class="studio-grid">
+        <!-- LEFT: PROJECTS, FILES & ASSETS -->
+        <aside class="pane">
+            <div class="pane-head">
+                <span>Phoenix Game Studio</span>
+                <button class="btn primary" id="btn-new-proj" type="button">+ Neu</button>
+            </div>
+            <div class="scroll">
+                <div style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:8px;">
+                    <span class="badge" id="st-blender">Blender: ...</span>
+                    <span class="badge" id="st-sd">Texturen: ...</span>
+                    <span class="badge" id="st-vision">Vision: ...</span>
+                </div>
+
+                <div class="sec-label">Spielprojekte</div>
+                <div id="proj-list"></div>
+
+                <div class="sec-label">Konzept & Docs (docs/)</div>
+                <div id="doc-list" style="color:var(--muted); font-size:0.76rem;">–</div>
+
+                <div class="sec-label">Projekt-Dateien</div>
+                <div id="file-list" style="color:var(--muted); font-size:0.76rem;">Kein Projekt aktiv</div>
+
+                <div class="sec-label">3D-Modelle & Texturen</div>
+                <div id="asset-grid" class="asset-grid"></div>
+            </div>
+        </aside>
+
+        <!-- CENTER: AUTONOMOUS GAME-DEV AGENT -->
+        <section class="pane">
+            <div class="pane-head">
+                <span id="chat-title">Game-Dev Agent (Code + Blender 3D + Vision)</span>
+                <select id="gd-model-select" title="Aktives LLM für Game Studio" style="background:#0b1222; color:#e2e8f0; border:1px solid rgba(56,189,248,0.35); border-radius:7px; padding:3px 7px; font-size:0.72rem; max-width:240px;">
+                    <option value="">LLM: Auto</option>
+                </select>
+            </div>
+            <div id="tel-bar" style="padding:5px 12px; background:rgba(7,11,20,0.9); border-bottom:1px solid rgba(148,163,184,0.14); display:flex; flex-wrap:wrap; gap:10px; align-items:center; font-size:0.71rem; color:#94a3b8; font-family:Consolas, monospace;">
+                <span id="tel-phase" style="color:#38bdf8;">Idle</span>
+                <span id="tel-gen">Gen: – t/s</span>
+                <span id="tel-prompt">Prompt: – t/s</span>
+                <span id="tel-ctx">Ctx: –</span>
+                <span id="tel-gpu">GPU: –</span>
+            </div>
+            <div class="scroll" id="chat-log">
+                <div class="msg assistant">Willkommen im Phoenix Game Studio!
+Erstelle links ein neues 3D- (Three.js) oder 2D-Spiel und beschreib mir deine Spielidee.
+
+Ich kann:
+- HTML, CSS & JS/Three.js direkt schreiben und patchen
+- Echte 3D-Modelle (.glb) mit Blender 5.3 bauen & per Vision selbst prüfen
+- Texturen & 2D-Sprites lokal generieren
+- Live-Screenshots deines Spiels ansehen & Konsolenfehler automatisch fixen!</div>
+            </div>
+            <div class="chat-bar">
+                <textarea id="chat-input" placeholder="Beschreibe was gebaut werden soll (z. B. 'Baue einen mittelalterlichen 3D-Schwert-Altar in Blender, lade ihn ins Spiel und füge WASD-Steuerung hinzu')..."></textarea>
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                    <span id="chat-status" style="font-size:0.74rem; color:var(--muted);">Bereit</span>
+                    <div style="display:flex; gap:6px;">
+                        <button class="btn" id="btn-plan-concept" type="button" title="Erstellt zuerst das modulare Spielkonzept in docs/ (ohne wild Code zu schreiben)">Konzept planen</button>
+                        <button class="btn" id="btn-send-screen" type="button" title="Macht einen Live-Screenshot vom Spiel rechts und schickt ihn an die Vision-KI">Screenshot + Vision</button>
+                        <button class="btn primary" id="btn-send" type="button">Bauen / Senden</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- RIGHT: LIVE GAME PREVIEW -->
+        <section class="pane">
+            <div class="pane-head">
+                <span>Live Spiel-Vorschau</span>
+                <div style="display:flex; gap:6px;">
+                    <button class="btn ghost" id="btn-reload" type="button">Neu laden</button>
+                    <button class="btn ghost" id="btn-open-tab" type="button">Vollbild</button>
+                </div>
+            </div>
+            <div class="preview-wrap">
+                <iframe id="game-frame" src="about:blank" allow="pointer-lock; fullscreen"></iframe>
+            </div>
+            <div class="err-strip" id="err-strip">
+                <span id="err-text">0 Fehler</span>
+                <button class="btn danger" id="btn-fix-errors" type="button">Fehler an KI senden</button>
+            </div>
+        </section>
+    </div>
+</div>
+
+<!-- NEW PROJECT MODAL -->
+<div class="modal-bg" id="modal-new">
+    <div class="modal-box" style="width:min(440px, 92vw);">
+        <div class="pane-head">
+            <span>Neues Spielprojekt</span>
+            <button class="btn ghost" type="button" onclick="closeModal('modal-new')">X</button>
+        </div>
+        <div class="modal-body">
+            <label style="font-size:0.76rem; color:var(--muted);">Spieltitel</label>
+            <input id="new-title" placeholder="z. B. Neon Dungeon 3D">
+            <label style="font-size:0.76rem; color:var(--muted);">Vorlage</label>
+            <select id="new-template">
+                <option value="web_3d">3D Web-Spiel (Three.js + Blender GLB Support)</option>
+                <option value="web_2d">2D Web-Spiel (HTML5 Canvas + Sprites)</option>
+            </select>
+            <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:6px;">
+                <button class="btn ghost" type="button" onclick="closeModal('modal-new')">Abbrechen</button>
+                <button class="btn primary" id="btn-create-confirm" type="button">Erstellen</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- CODE VIEWER / EDITOR MODAL -->
+<div class="modal-bg" id="modal-file">
+    <div class="modal-box">
+        <div class="pane-head">
+            <span id="file-modal-title">Datei</span>
+            <div style="display:flex; gap:6px;">
+                <button class="btn primary" id="btn-save-file" type="button">Speichern</button>
+                <button class="btn ghost" type="button" onclick="closeModal('modal-file')">X</button>
+            </div>
+        </div>
+        <div class="modal-body">
+            <textarea id="file-modal-content" style="min-height:420px; font-family:Consolas, monospace; font-size:0.8rem;"></textarea>
+        </div>
+    </div>
+</div>
+
+<script>
+let activeSlug = null;
+let editingFilePath = "";
+let consoleErrors = [];
+let pendingScreenResolve = null;
+
+function openModal(id) { document.getElementById(id).classList.add("open"); }
+function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+function esc(s) {
+    return String(s || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+}
+
+async function loadStatus() {
+    try {
+        const r = await fetch("/api/gamedev/status");
+        const d = await r.json();
+        const bEl = document.getElementById("st-blender");
+        bEl.textContent = d.blender_ready ? "Blender 3D: Bereit" : "Blender: Fehlt";
+        bEl.className = "badge " + (d.blender_ready ? "ok" : "warn");
+
+        const sEl = document.getElementById("st-sd");
+        sEl.textContent = d.sd_ready ? `Texturen: Bereit (${d.sd_models_count})` : "Texturen: Fehlt";
+        sEl.className = "badge " + (d.sd_ready ? "ok" : "warn");
+
+        const vEl = document.getElementById("st-vision");
+        vEl.textContent = d.vision_ready ? `Vision: Bereit (${d.vision_model})` : "Vision: Keine mmproj";
+        vEl.className = "badge " + (d.vision_ready ? "ok" : "warn");
+
+        const sel = document.getElementById("gd-model-select");
+        if (sel && Array.isArray(d.models)) {
+            const prev = sel.value;
+            sel.innerHTML = '<option value="">Auto (Standard-LLM)</option>';
+            d.models.forEach(m => {
+                const opt = document.createElement("option");
+                opt.value = m.path || "";
+                opt.textContent = (m.vision_capable ? "[Vision] " : "") + m.name;
+                sel.appendChild(opt);
+            });
+            if (prev) sel.value = prev;
+            else if (d.active_model_path) sel.value = d.active_model_path;
+        }
+    } catch (e) {}
+}
+
+async function loadProjects(selectSlug = null) {
+    const r = await fetch("/api/gamedev/projects");
+    const d = await r.json();
+    const list = document.getElementById("proj-list");
+    list.innerHTML = "";
+    const projs = d.projects || [];
+    if (!projs.length) {
+        list.innerHTML = '<div style="font-size:0.75rem; color:var(--muted); padding:4px;">Noch kein Spiel – klick oben auf "+ Neu".</div>';
+        return;
+    }
+    projs.forEach(p => {
+        const el = document.createElement("div");
+        el.className = "proj-item" + (p.slug === (selectSlug || activeSlug) ? " active" : "");
+        el.innerHTML = `<span>${esc(p.title)}</span><span class="badge">${p.template === "web_2d" ? "2D" : "3D"}</span>`;
+        el.onclick = () => selectProject(p.slug);
+        list.appendChild(el);
+    });
+    if (selectSlug) {
+        await selectProject(selectSlug);
+    } else if (!activeSlug && projs.length) {
+        await selectProject(projs[0].slug);
+    }
+}
+
+async function selectProject(slug) {
+    activeSlug = slug;
+    consoleErrors = [];
+    renderErrorStrip();
+    const r = await fetch(`/api/gamedev/projects/${encodeURIComponent(slug)}`);
+    const d = await r.json();
+    if (!d.ok) return;
+    document.getElementById("chat-title").textContent = `Agent · ${d.project.title}`;
+    renderFiles(d.files || []);
+    renderAssets(d.assets || {});
+    renderChat(d.chat || []);
+    reloadPreview();
+    // highlight active project
+    document.querySelectorAll(".proj-item").forEach(el => {
+        el.classList.toggle("active", el.textContent.includes(d.project.title));
+    });
+}
+
+function reloadPreview() {
+    if (!activeSlug) return;
+    consoleErrors = [];
+    renderErrorStrip();
+    document.getElementById("game-frame").src = `/gamedev_play/${encodeURIComponent(activeSlug)}/index.html?t=${Date.now()}`;
+}
+
+function renderFiles(files) {
+    const docBox = document.getElementById("doc-list");
+    const box = document.getElementById("file-list");
+    if (docBox) docBox.innerHTML = "";
+    box.innerHTML = "";
+    let docCount = 0;
+    files.forEach(f => {
+        if (f.path.startsWith("assets/previews/")) return;
+        const el = document.createElement("div");
+        el.className = "file-item";
+        const isDoc = f.path.startsWith("docs/");
+        el.innerHTML = `<span>${esc(isDoc ? f.path.replace(/^docs\//, "") : f.path)}</span><span style="font-size:0.66rem; color:var(--muted);">${Math.max(1, Math.round(f.size / 1024))} KB</span>`;
+        if (!f.path.match(/\.(png|jpg|glb|gltf|wav|mp3)$/i)) {
+            el.onclick = () => openFileEditor(f.path);
+        }
+        if (isDoc && docBox) {
+            docBox.appendChild(el);
+            docCount++;
+        } else {
+            box.appendChild(el);
+        }
+    });
+    if (docBox && !docCount) {
+        docBox.innerHTML = '<div style="font-size:0.72rem; color:var(--muted);">Noch kein Konzept – nutze "Konzept planen".</div>';
+    }
+}
+
+function renderAssets(assets) {
+    const grid = document.getElementById("asset-grid");
+    grid.innerHTML = "";
+    const items = [...(assets.previews || []), ...(assets.textures || [])];
+    if (!items.length) {
+        grid.innerHTML = '<div style="grid-column:1/-1; font-size:0.74rem; color:var(--muted);">Noch keine 3D-Previews oder Texturen.</div>';
+        return;
+    }
+    items.slice(-12).reverse().forEach(it => {
+        const card = document.createElement("div");
+        card.className = "asset-card";
+        card.innerHTML = `<img src="${esc(it.url)}?t=${Date.now()}" alt="${esc(it.name)}"><div class="cap" title="${esc(it.path)}">${esc(it.name)}</div>`;
+        card.onclick = () => window.open(it.url, "_blank");
+        grid.appendChild(card);
+    });
+}
+
+function renderChat(messages) {
+    const log = document.getElementById("chat-log");
+    if (!messages.length) {
+        log.innerHTML = '<div class="msg assistant">Projekt bereit! Sag mir einfach, was ich bauen soll (Gameplay, 3D-Modelle in Blender, Texturen, Steuerung, UI...).</div>';
+        return;
+    }
+    log.innerHTML = "";
+    messages.forEach(m => {
+        const div = document.createElement("div");
+        div.className = "msg " + (m.role === "user" ? "user" : "assistant");
+        let html = "";
+        if (m.preview_url) {
+            html += `<img src="${esc(m.preview_url)}" style="max-width:220px; border-radius:8px; display:block; margin-bottom:6px; border:1px solid rgba(56,189,248,0.35);">`;
+        }
+        if (Array.isArray(m.steps) && m.steps.length) {
+            html += '<div class="step-list">';
+            m.steps.forEach(st => {
+                html += `<div class="step-chip"><strong>${esc(st.tool)}</strong> (${st.ok ? "OK" : "Fehler"}): ${esc(st.summary || "")}`;
+                if (st.preview_url) {
+                    html += `<img src="${esc(st.preview_url)}?t=${Date.now()}">`;
+                }
+                if (st.vision_feedback) {
+                    html += `<div class="vision-box"><strong>Vision-Check:</strong> ${esc(st.vision_feedback)}</div>`;
+                }
+                html += "</div>";
+            });
+            html += "</div>";
+        }
+        html += esc(m.content || "");
+        if (m.telemetry && (m.telemetry.gen_tps || m.telemetry.prompt_tps)) {
+            html += `<div style="margin-top:6px; font-size:0.68rem; color:#64748b; font-family:Consolas, monospace;">${esc(m.telemetry.model || "")} · Gen: ${m.telemetry.gen_tps || "–"} t/s · Prompt: ${m.telemetry.prompt_tps || "–"} t/s · ${m.telemetry.tokens || 0} Tokens</div>`;
+        }
+        div.innerHTML = html;
+        log.appendChild(div);
+    });
+    log.scrollTop = log.scrollHeight;
+}
+
+function renderErrorStrip() {
+    const strip = document.getElementById("err-strip");
+    if (!consoleErrors.length) {
+        strip.classList.remove("show");
+        return;
+    }
+    strip.classList.add("show");
+    document.getElementById("err-text").textContent = `${consoleErrors.length} Konsolen-Fehler: ${consoleErrors[consoleErrors.length - 1]}`;
+}
+
+window.addEventListener("message", (ev) => {
+    const d = ev.data || {};
+    if (d.source !== "phoenix-gamedev") return;
+    if (d.type === "error" && d.payload && d.payload.message) {
+        const msg = `${d.payload.message}${d.payload.line ? ` (Zeile ${d.payload.line})` : ""}`;
+        if (!consoleErrors.includes(msg)) {
+            consoleErrors.push(msg);
+            renderErrorStrip();
+        }
+    } else if (d.type === "screenshot" && pendingScreenResolve) {
+        pendingScreenResolve(d.payload.dataUrl || "");
+        pendingScreenResolve = null;
+    } else if (d.type === "screenshot_error" && pendingScreenResolve) {
+        pendingScreenResolve("");
+        pendingScreenResolve = null;
+    }
+});
+
+function captureIframeScreenshot() {
+    return new Promise((resolve) => {
+        const frame = document.getElementById("game-frame");
+        if (!frame || !frame.contentWindow) return resolve("");
+        pendingScreenResolve = resolve;
+        frame.contentWindow.postMessage({ type: "phoenix_capture_screenshot", requestId: String(Date.now()) }, "*");
+        setTimeout(() => {
+            if (pendingScreenResolve) { pendingScreenResolve(""); pendingScreenResolve = null; }
+        }, 2500);
+    });
+}
+
+async function sendToAgent({ includeScreenshot = false, includeErrors = false, planOnly = false } = {}) {
+    if (!activeSlug) { alert("Bitte zuerst links ein Spielprojekt auswählen oder erstellen."); return; }
+    const input = document.getElementById("chat-input");
+    const status = document.getElementById("chat-status");
+    const btnSend = document.getElementById("btn-send");
+    const btnScreen = document.getElementById("btn-send-screen");
+    const btnPlan = document.getElementById("btn-plan-concept");
+
+    let msg = input.value.trim();
+    if (planOnly && !msg) msg = "Entwirf ein strukturiertes, modulares Spielkonzept in docs/ (Vision, Mechaniken, Welt, Assets, Tasks) passend zu diesem Projekt.";
+    if (includeErrors && !msg) msg = "Bitte behebe die aktuellen Browser-Konsolenfehler direkt im Code.";
+    if (includeScreenshot && !msg) msg = "Schau dir diesen Live-Screenshot vom Spiel an und verbessere Optik, Kamera, Licht oder Bugs.";
+    if (!msg && !includeScreenshot && !includeErrors) return;
+
+    btnSend.disabled = true;
+    btnScreen.disabled = true;
+    if (btnPlan) btnPlan.disabled = true;
+    status.textContent = planOnly
+        ? "Erstelle modulares Spielkonzept in docs/..."
+        : (includeScreenshot ? "Mache Screenshot & starte Vision-Agent..." : "Agent arbeitet (Code / Blender / Texturen)...");
+
+    try {
+        let shot = "";
+        if (includeScreenshot) {
+            shot = await captureIframeScreenshot();
+        }
+        const r = await fetch(`/api/gamedev/projects/${encodeURIComponent(activeSlug)}/chat`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                message: msg,
+                screenshot_data_url: shot,
+                console_errors: includeErrors ? consoleErrors : [],
+                model_path: (document.getElementById("gd-model-select") || {}).value || "",
+                plan_only: planOnly,
+            }),
+        });
+        const d = await r.json();
+        if (!r.ok || !d.ok) throw new Error(d.error || "Agent-Fehler");
+        input.value = "";
+        renderFiles(d.files || []);
+        renderAssets(d.assets || {});
+        renderChat(d.chat || []);
+        if (d.reload_preview) reloadPreview();
+        status.textContent = "Fertig!";
+    } catch (err) {
+        status.textContent = "Fehler: " + (err.message || err);
+    } finally {
+        btnSend.disabled = false;
+        btnScreen.disabled = false;
+        if (btnPlan) btnPlan.disabled = false;
+    }
+}
+
+async function openFileEditor(relPath) {
+    if (!activeSlug) return;
+    const r = await fetch(`/api/gamedev/projects/${encodeURIComponent(activeSlug)}/file?path=${encodeURIComponent(relPath)}`);
+    const d = await r.json();
+    if (!d.ok) { alert(d.error || "Konnte Datei nicht laden."); return; }
+    editingFilePath = relPath;
+    document.getElementById("file-modal-title").textContent = relPath;
+    document.getElementById("file-modal-content").value = d.content || "";
+    openModal("modal-file");
+}
+
+document.getElementById("btn-save-file").onclick = async () => {
+    if (!activeSlug || !editingFilePath) return;
+    const content = document.getElementById("file-modal-content").value;
+    const r = await fetch(`/api/gamedev/projects/${encodeURIComponent(activeSlug)}/file`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path: editingFilePath, content }),
+    });
+    const d = await r.json();
+    if (d.ok) { closeModal("modal-file"); reloadPreview(); }
+    else alert(d.error || "Fehler beim Speichern.");
+};
+
+document.getElementById("btn-new-proj").onclick = () => {
+    document.getElementById("new-title").value = "";
+    openModal("modal-new");
+};
+document.getElementById("btn-create-confirm").onclick = async () => {
+    const title = document.getElementById("new-title").value.trim() || "Neues Spiel";
+    const template = document.getElementById("new-template").value;
+    const r = await fetch("/api/gamedev/projects", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title, template }),
+    });
+    const d = await r.json();
+    if (d.ok && d.project) {
+        closeModal("modal-new");
+        await loadProjects(d.project.slug);
+    }
+};
+
+document.getElementById("btn-send").onclick = () => sendToAgent({ includeScreenshot: false, includeErrors: consoleErrors.length > 0 });
+document.getElementById("btn-plan-concept").onclick = () => sendToAgent({ planOnly: true });
+document.getElementById("btn-send-screen").onclick = () => sendToAgent({ includeScreenshot: true, includeErrors: consoleErrors.length > 0 });
+document.getElementById("btn-fix-errors").onclick = () => sendToAgent({ includeScreenshot: false, includeErrors: true });
+document.getElementById("btn-reload").onclick = reloadPreview;
+document.getElementById("btn-open-tab").onclick = () => {
+    if (activeSlug) window.open(`/gamedev_play/${encodeURIComponent(activeSlug)}/index.html`, "_blank");
+};
+document.getElementById("chat-input").addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendToAgent({ includeErrors: consoleErrors.length > 0 }); }
+});
+
+async function pollTelemetry() {
+    try {
+        const r = await fetch("/api/gamedev/telemetry");
+        const d = await r.json();
+        if (!d.ok) return;
+        const ag = d.agent || {};
+        const ll = d.llm || {};
+        const gp = d.gpu || {};
+
+        const phaseEl = document.getElementById("tel-phase");
+        if (ag.running) {
+            phaseEl.textContent = `${ag.phase || "Arbeitet"} (${ag.elapsed_s || 0}s)`;
+            phaseEl.style.color = "#fbbf24";
+        } else if (ll.phase && ll.phase !== "idle") {
+            phaseEl.textContent = ll.phase;
+            phaseEl.style.color = "#38bdf8";
+        } else {
+            phaseEl.textContent = "Bereit";
+            phaseEl.style.color = "#4ade80";
+        }
+
+        const gen = Number(ll.gen_tps || ag.gen_tps || 0);
+        const prm = Number(ll.prompt_tps || ag.prompt_tps || 0);
+        document.getElementById("tel-gen").textContent = gen > 0 ? `Gen: ${gen.toFixed(1)} t/s` : "Gen: – t/s";
+        document.getElementById("tel-prompt").textContent = prm > 0 ? `Prompt: ${prm.toFixed(0)} t/s` : "Prompt: – t/s";
+
+        const ctxUsed = Number(ll.ctx_used || 0);
+        const ctxMax = Number(ll.ctx_max || 0);
+        document.getElementById("tel-ctx").textContent = ctxMax > 0
+            ? `Ctx: ${(ctxUsed / 1000).toFixed(1)}k/${(ctxMax / 1000).toFixed(0)}k`
+            : "Ctx: –";
+
+        const gpuParts = [];
+        if (gp.gpu_temp != null && Number(gp.gpu_temp) > 0) gpuParts.push(`${Math.round(gp.gpu_temp)}°C`);
+        if (gp.gpu_load != null) gpuParts.push(`${Math.round(gp.gpu_load)}%`);
+        if (gp.ram_percent != null) gpuParts.push(`RAM ${Math.round(gp.ram_percent)}%`);
+        document.getElementById("tel-gpu").textContent = gpuParts.length ? `GPU: ${gpuParts.join(" · ")}` : "GPU: –";
+    } catch (e) {}
+}
+
+loadStatus();
+loadProjects();
+pollTelemetry();
+setInterval(pollTelemetry, 1500);
+</script>
+</body>
+</html>

@@ -6,6 +6,7 @@ eliminating any dependency on external services or network ports.
 
 import os
 import re
+import shlex
 import sys
 import time
 import json
@@ -17,6 +18,218 @@ import urllib.parse
 from typing import Generator, Dict, List, Optional, Any
 
 logger = logging.getLogger("phoenix.native_engine")
+
+DEFAULT_LLM_CONFIG: Dict[str, Any] = {
+    "global": {
+        "n_gpu_layers": 99,
+        "flash_attn": True,
+        "cache_type_k": "q8_0",
+        "cache_type_v": "q4_0",
+        "reasoning_budget": 256,
+        "mtp_enabled": True,
+        "extra_args": "",
+    },
+    "categories": {
+        "dense_small": {
+            "label": "Dense Klein (<= 6.5 GB, z. B. 3B-9B)",
+            "ctx": 24576,
+            "batch_size": 1024,
+            "ubatch_size": 256,
+            "ncmoe": 0,
+            "load_mode_none": True,
+        },
+        "dense_medium": {
+            "label": "Dense Mittel (6.5-12.5 GB, z. B. 12B-14B)",
+            "ctx": 10240,
+            "batch_size": 512,
+            "ubatch_size": 256,
+            "ncmoe": 0,
+            "load_mode_none": True,
+        },
+        "dense_large": {
+            "label": "Dense Gross (> 12.5 GB, z. B. 24B-32B+)",
+            "ctx": 8192,
+            "batch_size": 512,
+            "ubatch_size": 256,
+            "ncmoe": 0,
+            "load_mode_none": False,
+        },
+        "moe_medium": {
+            "label": "MoE Mittel (<= 18 GB, z. B. 16B-30B Q3/Q4)",
+            "ctx": 32768,
+            "batch_size": 1024,
+            "ubatch_size": 512,
+            "ncmoe": 12,
+            "load_mode_none": True,
+        },
+        "moe_large": {
+            "label": "MoE Gross (> 18 GB, z. B. 35B+ Q4/Q5)",
+            "ctx": 32768,
+            "batch_size": 1024,
+            "ubatch_size": 512,
+            "ncmoe": 22,
+            "load_mode_none": True,
+        },
+    },
+    "model_overrides": {
+        "qwen4": {"ncmoe": 22, "engram_cpu_offload": True, "mtp_draft_max": 3},
+        "gemma4": {"ncmoe": 6, "engram_cpu_offload": False},
+        "qwen3.6": {"ncmoe": 12, "mtp_draft_max": 2},
+    },
+}
+
+
+def get_llm_config_path() -> str:
+    base = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+    return os.path.join(base, "data", "llm_config.json")
+
+
+def _merge_llm_config(raw: Any) -> Dict[str, Any]:
+    cfg = json.loads(json.dumps(DEFAULT_LLM_CONFIG))
+    if not isinstance(raw, dict):
+        return cfg
+    # Backward compatibility with older "defaults"/"profiles" keys
+    raw_global = raw.get("global") if isinstance(raw.get("global"), dict) else (raw.get("defaults") if isinstance(raw.get("defaults"), dict) else {})
+    for k, v in raw_global.items():
+        if k in cfg["global"]:
+            cfg["global"][k] = v
+    if isinstance(raw.get("categories"), dict):
+        for ck, cv in raw["categories"].items():
+            if isinstance(cv, dict):
+                base_c = dict(cfg["categories"].get(ck) or {})
+                base_c.update(cv)
+                cfg["categories"][str(ck)] = base_c
+    raw_ov = raw.get("model_overrides") if isinstance(raw.get("model_overrides"), dict) else (raw.get("profiles") if isinstance(raw.get("profiles"), dict) else {})
+    for pk, pv in raw_ov.items():
+        if isinstance(pv, dict) and pk not in ("default_moe", "default_moe_q4"):
+            base_p = dict(cfg["model_overrides"].get(pk) or {})
+            base_p.update(pv)
+            cfg["model_overrides"][str(pk)] = base_p
+    return cfg
+
+
+def load_llm_config() -> Dict[str, Any]:
+    """Loads data/llm_config.json (auto-creating/upgrading it with universal categories on first run)."""
+    path = get_llm_config_path()
+    if not os.path.isfile(path):
+        try:
+            save_llm_config(DEFAULT_LLM_CONFIG)
+        except Exception:
+            pass
+        return json.loads(json.dumps(DEFAULT_LLM_CONFIG))
+    try:
+        with open(path, "r", encoding="utf-8") as fp:
+            raw = json.load(fp)
+        merged = _merge_llm_config(raw)
+        if "categories" not in raw:
+            save_llm_config(merged)
+        return merged
+    except Exception as exc:
+        logger.warning(f"Failed to read {path}, using defaults: {exc}")
+        return json.loads(json.dumps(DEFAULT_LLM_CONFIG))
+
+
+def save_llm_config(raw_cfg: Dict[str, Any]) -> Dict[str, Any]:
+    """Validates and atomically writes data/llm_config.json."""
+    cfg = _merge_llm_config(raw_cfg)
+    g = cfg["global"]
+    g["n_gpu_layers"] = max(0, min(999, int(g.get("n_gpu_layers", 99))))
+    g["flash_attn"] = bool(g.get("flash_attn", True))
+    g["cache_type_k"] = str(g.get("cache_type_k") or "q8_0").strip()
+    g["cache_type_v"] = str(g.get("cache_type_v") or "q4_0").strip()
+    g["reasoning_budget"] = max(-1, min(8192, int(g.get("reasoning_budget", 256))))
+    g["mtp_enabled"] = bool(g.get("mtp_enabled", True))
+    g["extra_args"] = str(g.get("extra_args") or "").strip()[:400]
+
+    for ck, cv in cfg["categories"].items():
+        cv["ctx"] = max(1024, min(131072, int(cv.get("ctx", 16384))))
+        cv["batch_size"] = max(64, min(8192, int(cv.get("batch_size", 1024))))
+        cv["ubatch_size"] = max(64, min(4096, int(cv.get("ubatch_size", 256))))
+        cv["ncmoe"] = max(0, min(128, int(cv.get("ncmoe", 0))))
+        cv["load_mode_none"] = bool(cv.get("load_mode_none", True))
+
+    for pk, pv in cfg["model_overrides"].items():
+        if "ncmoe" in pv:
+            pv["ncmoe"] = max(0, min(128, int(pv["ncmoe"])))
+        if "ctx" in pv:
+            pv["ctx"] = max(1024, min(131072, int(pv["ctx"])))
+        if "engram_cpu_offload" in pv:
+            pv["engram_cpu_offload"] = bool(pv["engram_cpu_offload"])
+        if "mtp_draft_max" in pv:
+            pv["mtp_draft_max"] = max(1, min(16, int(pv["mtp_draft_max"])))
+
+    path = get_llm_config_path()
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fp:
+        json.dump(cfg, fp, ensure_ascii=False, indent=2)
+    os.replace(tmp, path)
+    return cfg
+
+
+def _total_gguf_size_gb(model_path: str) -> float:
+    try:
+        total = os.path.getsize(model_path)
+        low = os.path.basename(model_path).lower()
+        m = re.search(r"-00001-of-(\d+)\.gguf$", low)
+        if m:
+            parts = int(m.group(1))
+            for idx in range(2, parts + 1):
+                p_next = re.sub(r"-00001-of-(\d+)\.gguf$", f"-{idx:05d}-of-\\1.gguf", model_path, flags=re.IGNORECASE)
+                if os.path.isfile(p_next):
+                    total += os.path.getsize(p_next)
+        return round(total / (1024 ** 3), 2)
+    except Exception:
+        return 8.0
+
+
+def resolve_effective_model_profile(model_path: str, cfg: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """Auto-classifies ANY GGUF model into a universal category + applies optional model_overrides."""
+    llm_cfg = cfg if isinstance(cfg, dict) else load_llm_config()
+    g = llm_cfg.get("global") or {}
+    cats = llm_cfg.get("categories") or {}
+    overrides = llm_cfg.get("model_overrides") or {}
+
+    name_low = os.path.basename(model_path or "").lower()
+    name_norm = re.sub(r"[-_\s]+", "", name_low)
+    size_gb = _total_gguf_size_gb(model_path) if model_path and os.path.isfile(model_path) else 8.0
+
+    is_moe = (
+        bool(re.search(r"(^|[-_.\s])a\d+(\.\d+)?b($|[-_.\s])", name_low))
+        or bool(re.search(r"(^|[-_.\s])\d+x\d+(\.\d+)?b($|[-_.\s])", name_low))
+        or any(
+            tag in name_low
+            for tag in ("moe", "mixtral", "deepseek-v2", "deepseek-v3", "scout", "maverick", "gpt-oss")
+        )
+    )
+    if is_moe:
+        cat_key = "moe_large" if size_gb > 18.0 else "moe_medium"
+    else:
+        if size_gb <= 6.5:
+            cat_key = "dense_small"
+        elif size_gb <= 12.5:
+            cat_key = "dense_medium"
+        else:
+            cat_key = "dense_large"
+
+    effective = dict(g)
+    effective.update(cats.get(cat_key) or {})
+    matched_override = None
+    for ov_key, ov_vals in overrides.items():
+        if not ov_key or not isinstance(ov_vals, dict):
+            continue
+        ov_low = ov_key.lower()
+        ov_norm = re.sub(r"[-_\s]+", "", ov_low)
+        if ov_low in name_low or (ov_norm and ov_norm in name_norm):
+            effective.update(ov_vals)
+            matched_override = ov_key
+            break
+
+    effective["category"] = cat_key
+    effective["is_moe"] = is_moe
+    effective["size_gb"] = size_gb
+    effective["matched_override"] = matched_override
+    return effective
 
 import shutil
 
@@ -152,9 +365,44 @@ def get_default_models_dirs() -> List[str]:
     return existing
 
 
+def find_mmproj_for_model(model_path: str) -> Optional[str]:
+    """Finds a matching multimodal projector (*mmproj*.gguf) for a GGUF model."""
+    if not model_path or not os.path.isfile(model_path):
+        return None
+    mdir = os.path.dirname(model_path)
+    base_low = os.path.basename(model_path).lower()
+    if "mmproj" in base_low:
+        return None
+    try:
+        candidates = [
+            fn for fn in os.listdir(mdir)
+            if fn.lower().endswith(".gguf") and "mmproj" in fn.lower()
+        ]
+    except Exception:
+        return None
+    if not candidates:
+        return None
+    # Extract model family tokens (e.g. 'qwen3.5-9b', 'gemma4-26b') to avoid cross-matching in shared root folders
+    tokens = [t for t in re.split(r"[^a-z0-9.]+", base_low) if len(t) >= 2 and t not in ("gguf", "ud", "q4", "q5", "q6", "q8", "xl", "km", "qat", "uncensored", "balanced", "00001", "of", "00002")]
+    scored = []
+    for fn in candidates:
+        fn_low = fn.lower()
+        hits = sum(1 for tok in tokens[:4] if tok in fn_low)
+        scored.append((hits, fn))
+    scored.sort(key=lambda x: (-x[0], x[1]))
+    best_hits, best_fn = scored[0]
+    # In a shared root models directory, require at least 2 matching tokens (e.g. 'qwen3.5' + '9b')
+    default_roots = {os.path.abspath(d).lower() for d in get_default_models_dirs()}
+    in_shared_root = os.path.abspath(mdir).lower() in default_roots
+    if in_shared_root and best_hits < 2:
+        return None
+    return os.path.join(mdir, best_fn)
+
+
 def list_local_gguf_models() -> List[Dict[str, Any]]:
     """Scans candidate directories for available .gguf model files, cleanly grouping multi-part split GGUFs."""
     models = []
+    cfg = load_llm_config()
     dirs = get_default_models_dirs()
     for d in dirs:
         try:
@@ -163,21 +411,16 @@ def list_local_gguf_models() -> List[Dict[str, Any]]:
                 dirnames[:] = [dn for dn in dirnames if not dn.startswith("_")]
                 for f in files:
                     if f.lower().endswith(".gguf"):
+                        if "mmproj" in f.lower():
+                            continue
                         # Skip secondary split parts (-00002-of-00002 etc.) to present a clean single entry
                         if "-of-" in f.lower() and not f.lower().endswith("-00001-of-00002.gguf") and not f.lower().endswith("-00001-of-00003.gguf"):
                             if "-00001-of-" not in f.lower():
                                 continue
 
                         full_path = os.path.join(root, f)
-                        try:
-                            size_bytes = os.path.getsize(full_path)
-                            if "-00001-of-" in f.lower():
-                                p2 = full_path.replace("-00001-of-", "-00002-of-")
-                                if os.path.exists(p2):
-                                    size_bytes += os.path.getsize(p2)
-                            size_gb = round(size_bytes / (1024 ** 3), 2)
-                        except Exception:
-                            size_gb = 0.0
+                        size_gb = _total_gguf_size_gb(full_path)
+                        prof = resolve_effective_model_profile(full_path, cfg)
 
                         display_name = f
                         if "-00001-of-" in f.lower():
@@ -189,6 +432,12 @@ def list_local_gguf_models() -> List[Dict[str, Any]]:
                             "path": full_path,
                             "size_gb": size_gb,
                             "directory": d,
+                            "vision_capable": bool(find_mmproj_for_model(full_path)),
+                            "category": prof.get("category"),
+                            "category_label": prof.get("label") or prof.get("category"),
+                            "matched_override": prof.get("matched_override"),
+                            "effective_ctx": prof.get("ctx"),
+                            "effective_ncmoe": prof.get("ncmoe") if prof.get("is_moe") else 0,
                         })
         except Exception as exc:
             logger.warning(f"Error scanning directory {d}: {exc}")
@@ -347,69 +596,60 @@ def ensure_native_server_running(model_path: str) -> bool:
         reset_live_telemetry()
         time.sleep(0.5)
 
+        prof = resolve_effective_model_profile(model_path)
         model_lower = os.path.basename(model_path).lower()
-        is_moe_model = any(tag in model_lower for tag in ("a3b", "a4b", "moe", "30b", "35b", "26b"))
-        is_12b_dense = (not is_moe_model) and any(tag in model_lower for tag in ("12b", "nemomix", "nemo"))
+        is_moe_model = bool(prof.get("is_moe"))
+        is_12b_dense = (not is_moe_model) and (prof.get("category") == "dense_medium")
         is_thinking_model = any(tag in model_lower for tag in ("qwen3", "qwen4", "gemma4", "gemma-4", "r1", "think"))
+
+        logger.info(
+            f"Model profile resolved: category={prof.get('category')} size={prof.get('size_gb')}GB "
+            f"override={prof.get('matched_override')} ctx={prof.get('ctx')} ncmoe={prof.get('ncmoe')}"
+        )
 
         creationflags = 0x08000000 if sys.platform == "win32" else 0
         cmd = [
             _LLAMA_SERVER_BIN,
             "-m", model_path,
-            "-ngl", "99",
+            "-ngl", str(int(prof.get("n_gpu_layers", 99))),
             "--port", str(_SERVER_PORT),
             "--host", "127.0.0.1",
-            "-c", "10240" if is_12b_dense else ("24576" if is_moe_model else "16384"),
+            "-c", str(int(prof.get("ctx", 16384))),
             "-np", "1",
-            "-b", "512" if is_12b_dense else "1024",
-            "-ub", "512" if is_moe_model else "256",
-            "-fa", "on",
-            "-ctk", "q8_0",
-            "-ctv", "q4_0",
+            "-b", str(int(prof.get("batch_size", 1024))),
+            "-ub", str(int(prof.get("ubatch_size", 256))),
+            "-fa", "on" if prof.get("flash_attn", True) else "off",
+            "-ctk", str(prof.get("cache_type_k") or "q8_0"),
+            "-ctv", str(prof.get("cache_type_v") or "q4_0"),
             "--metrics",
         ]
         if is_thinking_model:
-            cmd.extend(["--reasoning-budget", "256"])
+            cmd.extend(["--reasoning-budget", str(int(prof.get("reasoning_budget", 256)))])
         if "nemo" in model_lower:
-            # Explicit Mistral-v3-Tekken Jinja template (gguf metadata / built-in name treated literally under --jinja)
             cmd.extend([
                 "--chat-template",
                 "{{ bos_token }}{% for message in messages %}{% if message['role'] == 'user' %}[INST] {{ message['content'] }} [/INST]{% elif message['role'] == 'assistant' %}{{ message['content'] }}</s>{% endif %}{% endfor %}",
             ])
-        if is_moe_model:
-            # Large MoE models (e.g. Qwen3.6-35B-A3B, Qwen4-35B-A3B) on 16 GB VRAM (RX 9060 XT) + 32 GB RAM:
-            # Static partial MoE offload (-ncmoe) keeps the remaining expert layers permanently in VRAM (~13.7 GB)
-            # and avoids AMD Vulkan single-buffer cache limits.
+        if prof.get("engram_cpu_offload"):
+            cmd.extend(["-ot", "per_layer_token_embd.weight=CPU"])
+
+        ncmoe_val = int(prof.get("ncmoe", 0))
+        if is_moe_model and ncmoe_val > 0:
             batch_threads = min(10, max(6, (os.cpu_count() or 8) - 2))
-            try:
-                part1_gb = os.path.getsize(model_path) / (1024 ** 3)
-            except Exception:
-                part1_gb = 16.0
-            is_q4_plus = part1_gb > 18.0 or any(q in model_lower for q in ("q4_", "iq4_", "q5_", "q6_"))
-            if "qwen4" in model_lower and is_q4_plus:
-                # Keep Qwen4's 10.7 GB per-layer embedding (engram) table on CPU + 19 MoE layers on CPU (~14.3 GB VRAM, ~1.8 GB headroom)
-                cmd.extend(["-ot", "per_layer_token_embd.weight=CPU"])
-                ncmoe_layers = "19"
-            elif "gemma4" in model_lower or "gemma-4" in model_lower:
-                # Gemma 4 26B-A4B Q4_K_M (15.64 GB, 30 layers): keep 5 MoE layers on CPU -> ~14.4 GB VRAM (~1.8 GB headroom, much faster!)
-                ncmoe_layers = "5"
-            elif is_q4_plus:
-                # 20 MoE layers on CPU for 20 GB Q4_K_M (~13.7 GB VRAM, ~2.3 GB headroom)
-                ncmoe_layers = "20"
-            else:
-                ncmoe_layers = "12"
-            cmd.extend([
-                "-ncmoe", ncmoe_layers,
-                "--load-mode", "none",
-                "-tb", str(batch_threads),
-            ])
-        else:
-            # Dense models fully in 8 GB VRAM: disable mmap via --load-mode none to save System RAM
+            cmd.extend(["-ncmoe", str(ncmoe_val), "-tb", str(batch_threads)])
+            if prof.get("load_mode_none", True):
+                cmd.extend(["--load-mode", "none"])
+        elif prof.get("load_mode_none", True):
             cmd.extend(["--load-mode", "none", "--lazy-mode", "off"])
 
+        mmproj_path = find_mmproj_for_model(model_path)
+        if mmproj_path:
+            cmd.extend(["--mmproj", mmproj_path])
+            logger.info(f"Attaching Vision mmproj to llama-server: {os.path.basename(mmproj_path)}")
+
         has_mtp = _gguf_has_mtp_tensors(model_path)
-        use_mtp = _MTP_ENABLED and has_mtp
-        effective_draft_max = 3 if "qwen4" in model_lower else (2 if "qwen3.6" in model_lower else _MTP_DRAFT_N_MAX)
+        use_mtp = bool(prof.get("mtp_enabled", _MTP_ENABLED)) and has_mtp
+        effective_draft_max = int(prof.get("mtp_draft_max") or _MTP_DRAFT_N_MAX)
         if use_mtp:
             cmd.extend([
                 "--spec-type", "draft-mtp",
@@ -417,11 +657,17 @@ def ensure_native_server_running(model_path: str) -> bool:
                 "--spec-draft-sampling", "greedy",
             ])
         elif is_12b_dense:
-            # 0-VRAM N-Gram speculation speeds up recurring story names & status-window blocks
             cmd.extend([
                 "--spec-type", "ngram-simple",
                 "--spec-draft-n-max", "8",
             ])
+
+        extra_args_str = str(prof.get("extra_args") or "").strip()
+        if extra_args_str:
+            try:
+                cmd.extend(shlex.split(extra_args_str))
+            except Exception as exc:
+                logger.warning(f"Ignoring invalid extra_args in llm_config.json: {exc}")
         _LAST_MTP_STATS["enabled"] = use_mtp
         _LAST_MTP_STATS["draft_n_max"] = effective_draft_max if use_mtp else 0
         _LAST_MTP_STATS["last_acceptance_pct"] = None

@@ -223,6 +223,35 @@ def register_llm_api(app):
     def api_llm_native_unload():
         return jsonify(native_engine.unload_model())
 
+    @app.route("/api/llm/config", methods=["GET", "POST"])
+    def api_llm_config():
+        if request.method == "GET":
+            return jsonify({
+                "ok": True,
+                "path": native_engine.get_llm_config_path(),
+                "config": native_engine.load_llm_config(),
+                "defaults": native_engine.DEFAULT_LLM_CONFIG,
+            })
+        data = request.get_json(force=True) or {}
+        if data.get("reset"):
+            saved = native_engine.save_llm_config(native_engine.DEFAULT_LLM_CONFIG)
+        else:
+            raw_cfg = data.get("config") if isinstance(data.get("config"), dict) else data
+            saved = native_engine.save_llm_config(raw_cfg)
+        reloaded = False
+        if data.get("unload_server"):
+            try:
+                native_engine.unload_model()
+                reloaded = True
+            except Exception:
+                pass
+        return jsonify({
+            "ok": True,
+            "path": native_engine.get_llm_config_path(),
+            "config": saved,
+            "unloaded": reloaded,
+        })
+
     @app.route("/api/llm/fine_tuning/status", methods=["GET"])
     def api_llm_fine_tuning_status():
         return jsonify(fine_tuning_manager.get_fine_tuning_status())

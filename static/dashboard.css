@@ -1918,3 +1918,45 @@ body:has(.dashboard-grid) {
 .chat-redesign .btn-speak-msg.is-loading {
     color: #38bdf8;
 }
+
+
+/* ── Mobile & PWA Polish (Tailscale / Smartphone) ─────────────────────────── */
+@media (max-width: 860px) {
+    html, body {
+        overflow-x: hidden;
+        padding-bottom: env(safe-area-inset-bottom);
+    }
+    .dashboard-grid {
+        grid-template-columns: 1fr !important;
+        height: auto !important;
+        min-height: calc(100dvh - 56px);
+        padding: 8px !important;
+        gap: 10px !important;
+    }
+    .chat-panel {
+        height: calc(100dvh - 76px) !important;
+        min-height: 460px;
+    }
+    .chat-input-shell {
+        padding: 6px 8px !important;
+    }
+    .chat-input {
+        font-size: 16px !important; /* prevents iOS Safari auto-zoom on focus */
+    }
+    #voiceSelect {
+        display: none !important;
+    }
+    .sidebar-panel {
+        height: auto !important;
+        overflow: visible !important;
+    }
+    .topbar-nav {
+        padding-left: 10px !important;
+        padding-right: 10px !important;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+    .topbar-nav::-webkit-scrollbar {
+        display: none;
+    }
+}

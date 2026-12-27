@@ -25,6 +25,7 @@ modules/llm/bin_vulkan/
 # Local-only private modules (never pushed to GitHub)
 modules/characters/
 templates/characters.html
+templates/character_board.html
 
 # IDE / OS
 .vscode/

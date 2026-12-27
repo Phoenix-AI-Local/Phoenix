@@ -30,8 +30,16 @@ from typing import Optional
 ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
 PID_FILE = os.path.join(ROOT_DIR, "data", "phoenix_server.pid")
 LLAMA_LOG_FILE = os.path.join(ROOT_DIR, "logs", "llama_server.log")
+LLM_CONFIG_FILE = os.path.join(ROOT_DIR, "data", "llm_config.json")
 PHOENIX_URL = "http://127.0.0.1:5000"
 LLAMA_HEALTH_URL = "http://127.0.0.1:8088/health"
+
+try:
+    if ROOT_DIR not in sys.path:
+        sys.path.insert(0, ROOT_DIR)
+    from modules.llm import native_engine as _native_engine
+except Exception:
+    _native_engine = None
 
 # Dark theme palette matching Phoenix Dashboard
 BG_MAIN = "#0b1120"
@@ -317,6 +325,7 @@ class PhoenixControlApp:
 
         self.phoenix_console = self._create_console_tab("Phoenix Server (app.py)")
         self.llama_console = self._create_console_tab("llama-server.log (LLM / VRAM)")
+        self._create_llm_config_tab("⚙️ LLM-Konfiguration")
 
     def _create_console_tab(self, title: str) -> tk.Text:
         frame = tk.Frame(self.notebook, bg=BG_CONSOLE)
@@ -348,6 +357,277 @@ class PhoenixControlApp:
         txt.tag_config("info", foreground=ACCENT_BLUE)
         txt.tag_config("muted", foreground=FG_MUTED)
         return txt
+
+    def _load_llm_cfg_dict(self) -> dict:
+        if _native_engine is not None:
+            try:
+                return _native_engine.load_llm_config()
+            except Exception:
+                pass
+        if os.path.isfile(LLM_CONFIG_FILE):
+            try:
+                with open(LLM_CONFIG_FILE, "r", encoding="utf-8") as fp:
+                    return json.load(fp)
+            except Exception:
+                pass
+        return {"global": {}, "categories": {}, "model_overrides": {}}
+
+    def _save_llm_cfg_dict(self, cfg: dict) -> dict:
+        if _native_engine is not None:
+            return _native_engine.save_llm_config(cfg)
+        os.makedirs(os.path.dirname(LLM_CONFIG_FILE), exist_ok=True)
+        with open(LLM_CONFIG_FILE, "w", encoding="utf-8") as fp:
+            json.dump(cfg, fp, ensure_ascii=False, indent=2)
+        return cfg
+
+    def _create_llm_config_tab(self, title: str) -> None:
+        outer = tk.Frame(self.notebook, bg=BG_MAIN)
+        self.notebook.add(outer, text=title)
+
+        canvas = tk.Canvas(outer, bg=BG_MAIN, highlightthickness=0, bd=0)
+        vbar = tk.Scrollbar(outer, orient="vertical", command=canvas.yview, bg=BG_CARD, troughcolor=BG_MAIN)
+        body = tk.Frame(canvas, bg=BG_MAIN, padx=14, pady=12)
+        body.bind("<Configure>", lambda _e: canvas.configure(scrollregion=canvas.bbox("all")))
+        win_id = canvas.create_window((0, 0), window=body, anchor="nw")
+        canvas.bind("<Configure>", lambda e: canvas.itemconfigure(win_id, width=e.width))
+        canvas.configure(yscrollcommand=vbar.set)
+        vbar.pack(side="right", fill="y")
+        canvas.pack(side="left", fill="both", expand=True)
+
+        def _on_wheel(event):
+            canvas.yview_scroll(int(-1 * (event.delta / 120)), "units")
+        canvas.bind("<Enter>", lambda _e: canvas.bind_all("<MouseWheel>", _on_wheel))
+        canvas.bind("<Leave>", lambda _e: canvas.unbind_all("<MouseWheel>"))
+
+        def _entry(parent, var, width=10):
+            return tk.Entry(
+                parent,
+                textvariable=var,
+                width=width,
+                bg=BG_CONSOLE,
+                fg=FG_TEXT,
+                insertbackground=ACCENT_ORANGE,
+                relief="flat",
+                highlightthickness=1,
+                highlightbackground=BORDER_COLOR,
+                highlightcolor=ACCENT_BLUE,
+                font=("Consolas", 9),
+            )
+
+        def _chk(parent, text, var):
+            return tk.Checkbutton(
+                parent,
+                text=text,
+                variable=var,
+                bg=BG_CARD,
+                fg=FG_TEXT,
+                selectcolor=BG_CONSOLE,
+                activebackground=BG_CARD,
+                activeforeground="#ffffff",
+                font=("Segoe UI", 9),
+            )
+
+        # Header info
+        tk.Label(
+            body,
+            text=f"Datei: {LLM_CONFIG_FILE}  (Änderungen gelten direkt ab dem nächsten Modell-Laden)",
+            bg=BG_MAIN,
+            fg=FG_MUTED,
+            font=("Consolas", 8),
+            anchor="w",
+        ).pack(fill="x", pady=(0, 10))
+
+        self._cfg_vars: dict = {}
+        self._cfg_cat_vars: dict = {}
+        self._cfg_raw_cache: dict = {}
+
+        # ── Section 1: Global ──────────────────────────────────────────────
+        sec1 = tk.Frame(body, bg=BG_CARD, padx=12, pady=10, highlightbackground=BORDER_COLOR, highlightthickness=1)
+        sec1.pack(fill="x", pady=(0, 10))
+        tk.Label(sec1, text="1. GLOBALE ENGINE-DEFAULTS (alle Modelle)", bg=BG_CARD, fg=ACCENT_BLUE, font=("Segoe UI", 9, "bold")).grid(row=0, column=0, columnspan=8, sticky="w", pady=(0, 8))
+
+        self._cfg_vars["n_gpu_layers"] = tk.StringVar()
+        self._cfg_vars["cache_type_k"] = tk.StringVar()
+        self._cfg_vars["cache_type_v"] = tk.StringVar()
+        self._cfg_vars["reasoning_budget"] = tk.StringVar()
+        self._cfg_vars["flash_attn"] = tk.BooleanVar(value=True)
+        self._cfg_vars["mtp_enabled"] = tk.BooleanVar(value=True)
+        self._cfg_vars["extra_args"] = tk.StringVar()
+
+        fields_row1 = [
+            ("GPU-Layer (-ngl):", "n_gpu_layers", 8),
+            ("KV-Cache K:", "cache_type_k", 8),
+            ("KV-Cache V:", "cache_type_v", 8),
+            ("Reasoning-Budget:", "reasoning_budget", 8),
+        ]
+        for idx, (lbl, key, w) in enumerate(fields_row1):
+            tk.Label(sec1, text=lbl, bg=BG_CARD, fg=FG_MUTED, font=("Segoe UI", 9)).grid(row=1, column=idx * 2, sticky="w", padx=(0, 4), pady=3)
+            if key in ("cache_type_k", "cache_type_v"):
+                cb = ttk.Combobox(sec1, textvariable=self._cfg_vars[key], values=("f16", "q8_0", "q4_0"), width=7, state="readonly")
+                cb.grid(row=1, column=idx * 2 + 1, sticky="w", padx=(0, 14), pady=3)
+            else:
+                _entry(sec1, self._cfg_vars[key], width=w).grid(row=1, column=idx * 2 + 1, sticky="w", padx=(0, 14), pady=3)
+
+        _chk(sec1, "Flash Attention (-fa on)", self._cfg_vars["flash_attn"]).grid(row=2, column=0, columnspan=3, sticky="w", pady=(6, 2))
+        _chk(sec1, "MTP Speculative Decoding (wenn im GGUF vorhanden)", self._cfg_vars["mtp_enabled"]).grid(row=2, column=3, columnspan=5, sticky="w", pady=(6, 2))
+
+        tk.Label(sec1, text="Extra Flags:", bg=BG_CARD, fg=FG_MUTED, font=("Segoe UI", 9)).grid(row=3, column=0, sticky="w", pady=(6, 0))
+        _entry(sec1, self._cfg_vars["extra_args"], width=70).grid(row=3, column=1, columnspan=7, sticky="ew", pady=(6, 0))
+
+        # ── Section 2: Universal Categories ────────────────────────────────
+        sec2 = tk.Frame(body, bg=BG_CARD, padx=12, pady=10, highlightbackground=BORDER_COLOR, highlightthickness=1)
+        sec2.pack(fill="x", pady=(0, 10))
+        tk.Label(sec2, text="2. UNIVERSELLE MODELL-KATEGORIEN (Auto-Erkennung für jedes GGUF)", bg=BG_CARD, fg=ACCENT_GREEN, font=("Segoe UI", 9, "bold")).grid(row=0, column=0, columnspan=6, sticky="w", pady=(0, 8))
+
+        headers = ["Kategorie", "Kontext (-c)", "Batch (-b)", "uBatch (-ub)", "CPU-MoE (-ncmoe)", "load-mode none"]
+        for c_idx, h in enumerate(headers):
+            tk.Label(sec2, text=h, bg=BG_CARD, fg=FG_MUTED, font=("Segoe UI", 8, "bold")).grid(row=1, column=c_idx, sticky="w", padx=(0, 12), pady=(0, 4))
+
+        self._cat_order = ["dense_small", "dense_medium", "dense_large", "moe_medium", "moe_large"]
+        self._cat_desc_labels: dict = {}
+        for r_idx, ck in enumerate(self._cat_order, start=2):
+            v_ctx = tk.StringVar()
+            v_b = tk.StringVar()
+            v_ub = tk.StringVar()
+            v_nc = tk.StringVar()
+            v_lm = tk.BooleanVar(value=True)
+            self._cfg_cat_vars[ck] = {"ctx": v_ctx, "batch_size": v_b, "ubatch_size": v_ub, "ncmoe": v_nc, "load_mode_none": v_lm}
+
+            lbl_frame = tk.Frame(sec2, bg=BG_CARD)
+            lbl_frame.grid(row=r_idx, column=0, sticky="w", padx=(0, 12), pady=3)
+            tk.Label(lbl_frame, text=ck, bg=BG_CARD, fg=FG_TEXT, font=("Consolas", 9, "bold")).pack(anchor="w")
+            dl = tk.Label(lbl_frame, text="", bg=BG_CARD, fg=FG_MUTED, font=("Segoe UI", 7))
+            dl.pack(anchor="w")
+            self._cat_desc_labels[ck] = dl
+
+            _entry(sec2, v_ctx, width=10).grid(row=r_idx, column=1, sticky="w", padx=(0, 12), pady=3)
+            _entry(sec2, v_b, width=8).grid(row=r_idx, column=2, sticky="w", padx=(0, 12), pady=3)
+            _entry(sec2, v_ub, width=8).grid(row=r_idx, column=3, sticky="w", padx=(0, 12), pady=3)
+            nc_e = _entry(sec2, v_nc, width=8)
+            if not ck.startswith("moe"):
+                nc_e.configure(state="disabled", disabledbackground=BG_MAIN, disabledforeground=FG_MUTED)
+            nc_e.grid(row=r_idx, column=4, sticky="w", padx=(0, 12), pady=3)
+            _chk(sec2, "", v_lm).grid(row=r_idx, column=5, sticky="w", pady=3)
+
+        # ── Section 3: Model Overrides ─────────────────────────────────────
+        sec3 = tk.Frame(body, bg=BG_CARD, padx=12, pady=10, highlightbackground=BORDER_COLOR, highlightthickness=1)
+        sec3.pack(fill="x", pady=(0, 10))
+        tk.Label(sec3, text="3. MODELL-OVERRIDES (Feintuning für bekannte Modelle)", bg=BG_CARD, fg=ACCENT_ORANGE, font=("Segoe UI", 9, "bold")).grid(row=0, column=0, columnspan=8, sticky="w", pady=(0, 8))
+
+        self._cfg_vars["ov_qwen4_ncmoe"] = tk.StringVar()
+        self._cfg_vars["ov_gemma4_ncmoe"] = tk.StringVar()
+        self._cfg_vars["ov_qwen36_ncmoe"] = tk.StringVar()
+        self._cfg_vars["ov_qwen4_engram"] = tk.BooleanVar(value=True)
+
+        tk.Label(sec3, text="Qwen4 -ncmoe:", bg=BG_CARD, fg=FG_MUTED, font=("Segoe UI", 9)).grid(row=1, column=0, sticky="w", padx=(0, 4))
+        _entry(sec3, self._cfg_vars["ov_qwen4_ncmoe"], width=6).grid(row=1, column=1, sticky="w", padx=(0, 14))
+        tk.Label(sec3, text="Gemma4 -ncmoe:", bg=BG_CARD, fg=FG_MUTED, font=("Segoe UI", 9)).grid(row=1, column=2, sticky="w", padx=(0, 4))
+        _entry(sec3, self._cfg_vars["ov_gemma4_ncmoe"], width=6).grid(row=1, column=3, sticky="w", padx=(0, 14))
+        tk.Label(sec3, text="Qwen3.6 -ncmoe:", bg=BG_CARD, fg=FG_MUTED, font=("Segoe UI", 9)).grid(row=1, column=4, sticky="w", padx=(0, 4))
+        _entry(sec3, self._cfg_vars["ov_qwen36_ncmoe"], width=6).grid(row=1, column=5, sticky="w", padx=(0, 14))
+        _chk(sec3, "Qwen4 Engram CPU-Offload", self._cfg_vars["ov_qwen4_engram"]).grid(row=1, column=6, sticky="w")
+
+        # ── Action Bar ─────────────────────────────────────────────────────
+        bar = tk.Frame(body, bg=BG_MAIN)
+        bar.pack(fill="x", pady=(4, 0))
+        self._make_btn(bar, "💾 Speichern", lambda: self._save_llm_config_ui(False), bg="#15803d", active_bg="#16a34a").pack(side="left", padx=(0, 6))
+        self._make_btn(bar, "💾 Speichern & VRAM entladen", lambda: self._save_llm_config_ui(True), bg="#1e3a5f", active_bg="#2563eb").pack(side="left", padx=(0, 6))
+        self._make_btn(bar, "🔄 Neu laden", self._reload_llm_config_ui).pack(side="left", padx=(0, 6))
+        self._make_btn(bar, "📝 Datei öffnen", self._open_llm_config_file).pack(side="left", padx=(0, 6))
+        self._make_btn(bar, "↺ Standardwerte", self._reset_llm_config_ui).pack(side="right")
+
+        self._cfg_status_lbl = tk.Label(body, text="", bg=BG_MAIN, fg=ACCENT_GREEN, font=("Segoe UI", 9, "bold"), anchor="w")
+        self._cfg_status_lbl.pack(fill="x", pady=(8, 0))
+
+        self._reload_llm_config_ui()
+
+    def _reload_llm_config_ui(self) -> None:
+        cfg = self._load_llm_cfg_dict()
+        self._cfg_raw_cache = json.loads(json.dumps(cfg))
+        g = cfg.get("global") or {}
+        cats = cfg.get("categories") or {}
+        ov = cfg.get("model_overrides") or {}
+
+        self._cfg_vars["n_gpu_layers"].set(str(g.get("n_gpu_layers", 99)))
+        self._cfg_vars["cache_type_k"].set(str(g.get("cache_type_k", "q8_0")))
+        self._cfg_vars["cache_type_v"].set(str(g.get("cache_type_v", "q4_0")))
+        self._cfg_vars["reasoning_budget"].set(str(g.get("reasoning_budget", 256)))
+        self._cfg_vars["flash_attn"].set(bool(g.get("flash_attn", True)))
+        self._cfg_vars["mtp_enabled"].set(bool(g.get("mtp_enabled", True)))
+        self._cfg_vars["extra_args"].set(str(g.get("extra_args", "")))
+
+        for ck in self._cat_order:
+            c = cats.get(ck) or {}
+            cv = self._cfg_cat_vars[ck]
+            cv["ctx"].set(str(c.get("ctx", 16384)))
+            cv["batch_size"].set(str(c.get("batch_size", 1024)))
+            cv["ubatch_size"].set(str(c.get("ubatch_size", 256)))
+            cv["ncmoe"].set(str(c.get("ncmoe", 0)))
+            cv["load_mode_none"].set(bool(c.get("load_mode_none", True)))
+            self._cat_desc_labels[ck].configure(text=str(c.get("label") or ""))
+
+        self._cfg_vars["ov_qwen4_ncmoe"].set(str((ov.get("qwen4") or {}).get("ncmoe", 22)))
+        self._cfg_vars["ov_gemma4_ncmoe"].set(str((ov.get("gemma4") or {}).get("ncmoe", 6)))
+        self._cfg_vars["ov_qwen36_ncmoe"].set(str((ov.get("qwen3.6") or {}).get("ncmoe", 12)))
+        self._cfg_vars["ov_qwen4_engram"].set(bool((ov.get("qwen4") or {}).get("engram_cpu_offload", True)))
+        self._cfg_status_lbl.configure(text="Konfiguration geladen.", fg=FG_MUTED)
+
+    def _save_llm_config_ui(self, unload_after: bool = False) -> None:
+        try:
+            cfg = json.loads(json.dumps(self._cfg_raw_cache or {"global": {}, "categories": {}, "model_overrides": {}}))
+            g = cfg.setdefault("global", {})
+            g["n_gpu_layers"] = int(self._cfg_vars["n_gpu_layers"].get().strip() or 99)
+            g["cache_type_k"] = self._cfg_vars["cache_type_k"].get().strip() or "q8_0"
+            g["cache_type_v"] = self._cfg_vars["cache_type_v"].get().strip() or "q4_0"
+            g["reasoning_budget"] = int(self._cfg_vars["reasoning_budget"].get().strip() or 256)
+            g["flash_attn"] = bool(self._cfg_vars["flash_attn"].get())
+            g["mtp_enabled"] = bool(self._cfg_vars["mtp_enabled"].get())
+            g["extra_args"] = self._cfg_vars["extra_args"].get().strip()
+
+            cats = cfg.setdefault("categories", {})
+            for ck in self._cat_order:
+                c = cats.setdefault(ck, {})
+                cv = self._cfg_cat_vars[ck]
+                c["ctx"] = int(cv["ctx"].get().strip() or 16384)
+                c["batch_size"] = int(cv["batch_size"].get().strip() or 1024)
+                c["ubatch_size"] = int(cv["ubatch_size"].get().strip() or 256)
+                c["ncmoe"] = int(cv["ncmoe"].get().strip() or 0)
+                c["load_mode_none"] = bool(cv["load_mode_none"].get())
+
+            ov = cfg.setdefault("model_overrides", {})
+            ov.setdefault("qwen4", {})["ncmoe"] = int(self._cfg_vars["ov_qwen4_ncmoe"].get().strip() or 22)
+            ov["qwen4"]["engram_cpu_offload"] = bool(self._cfg_vars["ov_qwen4_engram"].get())
+            ov.setdefault("gemma4", {})["ncmoe"] = int(self._cfg_vars["ov_gemma4_ncmoe"].get().strip() or 6)
+            ov.setdefault("qwen3.6", {})["ncmoe"] = int(self._cfg_vars["ov_qwen36_ncmoe"].get().strip() or 12)
+
+            self._save_llm_cfg_dict(cfg)
+            self._reload_llm_config_ui()
+            if unload_after:
+                self.unload_llm()
+                self._cfg_status_lbl.configure(text="✅ Gespeichert & LLM aus VRAM entladen (lädt beim nächsten Chat mit neuen Werten).", fg=ACCENT_GREEN)
+            else:
+                self._cfg_status_lbl.configure(text="✅ In data/llm_config.json gespeichert.", fg=ACCENT_GREEN)
+            self._append_console("phoenix", "[Control] LLM-Konfiguration gespeichert (data/llm_config.json).\n", "ok")
+        except Exception as exc:
+            self._cfg_status_lbl.configure(text=f"❌ Fehler: {exc}", fg=ACCENT_RED)
+
+    def _reset_llm_config_ui(self) -> None:
+        if not messagebox.askyesno("Standardwerte", "LLM-Konfiguration auf Standardwerte zurücksetzen?"):
+            return
+        if _native_engine is not None:
+            self._save_llm_cfg_dict(_native_engine.DEFAULT_LLM_CONFIG)
+        self._reload_llm_config_ui()
+        self._cfg_status_lbl.configure(text="↺ Standardwerte wiederhergestellt.", fg=ACCENT_BLUE)
+
+    def _open_llm_config_file(self) -> None:
+        self._load_llm_cfg_dict()
+        try:
+            if os.name == "nt":
+                os.startfile(LLM_CONFIG_FILE)
+            else:
+                subprocess.Popen(["xdg-open", LLM_CONFIG_FILE])
+        except Exception as exc:
+            self._cfg_status_lbl.configure(text=f"Konnte Datei nicht öffnen: {exc}", fg=ACCENT_RED)
 
     def _format_llama_line(self, line: str) -> Optional[str]:
         if not self.compact_llama.get():
@@ -446,6 +726,8 @@ class PhoenixControlApp:
 
     def clear_active_console(self) -> None:
         idx = self.notebook.index(self.notebook.select())
+        if idx not in (0, 1):
+            return
         widget = self.phoenix_console if idx == 0 else self.llama_console
         widget.configure(state="normal")
         widget.delete("1.0", "end")
