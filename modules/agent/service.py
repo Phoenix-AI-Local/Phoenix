@@ -211,7 +211,8 @@ def _check_ollama_readiness(*, ollama_url: str, model: str = "", timeout: float 
 
 
 def _utc_now() -> str:
-    return datetime.utcnow().isoformat() + "Z"
+    from datetime import timezone
+    return datetime.now(timezone.utc).replace(tzinfo=None).isoformat() + "Z"
 
 
 def _set_autodraft_runtime(task_id: str, **kwargs) -> None:

@@ -67,7 +67,8 @@ def init_db() -> None:
 
 def upsert_memory(namespace: str, key: str, value: str,
                   tags: Optional[str] = None, source: str = "manual") -> None:
-    now = datetime.utcnow().isoformat()
+    from datetime import timezone
+    now = datetime.now(timezone.utc).replace(tzinfo=None).isoformat()
     with get_conn() as conn:
         conn.execute("""
         INSERT INTO memory_items(namespace, key, value, tags, source, created_at, updated_at)
