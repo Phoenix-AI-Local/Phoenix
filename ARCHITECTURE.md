@@ -35,13 +35,13 @@ Overview of the core data, inference, studio, memory, and security flows of the 
 ## 2) Safe-Apply & Tool-Execution Loop
 
 ```mermaid
-graph TD
-    A[User Prompt / MCP] --> B[Localhost & Tailscale Security Guard]
-    B --> C[Persona, i18n & Semantic Memory Injection]
-    C --> D[Native llama-server Vulkan]
-    D -->|Tool Call| E[Allowlist & Policy Check]
-    E -->|OK| F[Tool / Sandbox / Blender / Sub-Agent]
-    F --> G[Governance Audit Log]
+flowchart TD
+    A["User Prompt / MCP"] --> B["Security Guard\n(Localhost & Tailscale)"]
+    B --> C["Persona, i18n &\nSemantic Memory"]
+    C --> D["Native llama-server\n(Vulkan)"]
+    D -->|Tool Call| E["Allowlist &\nPolicy Check"]
+    E -->|OK| F["Tool / Sandbox /\nBlender / Sub-Agent"]
+    F --> G["Governance\nAudit Log"]
     G --> D
-    D -->|Final Answer| H[Stream + Sentence-by-Sentence TTS]
+    D -->|Final Answer| H["Live Stream +\nStreaming TTS"]
 ```
