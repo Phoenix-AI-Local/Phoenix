@@ -16,7 +16,7 @@
 
 1. **Native Vulkan LLM Engine & Universal Config (`modules/llm/native_engine.py`, `data/llm_config.json`):**
    - 0 % Ollama – direct orchestration of `llama-server` with static partial MoE offload (`-ncmoe`), Engram CPU offload for Qwen4, MTP speculative decoding, automatic `--mmproj` vision attachment, and live model switching.
-   - **Auto-Categorized Config:** Automatically classifies any GGUF into 5 universal categories (`dense_small`, `dense_medium`, `dense_large`, `moe_medium`, `moe_large`) plus optional `model_overrides` – editable via the **Desktop Control Center (`⚙️ LLM-Konfiguration`)**, **LLM Studio**, or any text editor.
+   - **Auto-Categorized Config:** Automatically classifies any GGUF into 5 universal categories (`dense_small`, `dense_medium`, `dense_large`, `moe_medium`, `moe_large`) plus optional `model_overrides` – editable via the **Desktop Control Center (`LLM-Konfiguration`)**, **LLM Studio**, or any text editor.
    - Live inference and context telemetry (32k default MoE context, fill bar, prompt/gen t/s, MTP acceptance rate).
 2. **Modern Web Interfaces & Studios:**
    - **`/` (Classic Dashboard):** ChatGPT/Claude-style layout with collapsible tool/thinking timeline, live telemetry, AMD GPU temp/load (`atiadlxx.dll`), live context bar, 1-click Memory Hygiene, and model switcher.
@@ -37,7 +37,7 @@
    - Plain-text files `IDENTITY.md`, `SOUL.md`, `USER.md` plus a one-time, self-deleting `BOOTSTRAP.md` onboarding ritual via `update_persona`.
 7. **MCP Server, Desktop Control Center & Mobile PWA:**
    - Zero-dependency MCP server (`phoenix_mcp_server.py`) for IDE and external agent integrations.
-   - Desktop Control Center (`phoenix_control.py` / `start-phoenix-gui.cmd`) with Start/Stop/Restart, VRAM unload, live logs, and built-in **`⚙️ LLM-Konfiguration`** editor.
+   - Desktop Control Center (`phoenix_control.py` / `start-phoenix-gui.cmd`) with Start/Stop/Restart, VRAM unload, live logs, and built-in **`LLM-Konfiguration`** editor.
    - Installable **Mobile PWA** (`/manifest.json`, `/sw.js`) + responsive mobile UI.
 8. **Localhost & Tailscale Security Guard (`app.py`):**
    - DNS rebinding protection (`Host` check allowing localhost, private LAN, and **Tailscale `100.64.0.0/10` / `*.ts.net`**), CSRF protection (`Origin` / `Sec-Fetch-Site`), and security headers.
@@ -94,7 +94,7 @@ pip install -r requirements.txt
 
 #### 4. Launch Phoenix & First-Time Setup
 
-- **Desktop Control Center (recommended):** Double-click `start-phoenix-gui.cmd` -> click **Start** (adjust LLM parameters anytime in the **`⚙️ LLM-Konfiguration`** tab)
+- **Desktop Control Center (recommended):** Double-click `start-phoenix-gui.cmd` -> click **Start** (adjust LLM parameters anytime in the **`LLM-Konfiguration`** tab)
 - **Console:** `.\start-server.cmd` or `.\venv\Scripts\python.exe app.py`
 - **Open Web UIs in Browser:**
   - Classic Dashboard: `http://127.0.0.1:5000/`
@@ -140,7 +140,7 @@ export PHOENIX_MODELS_DIR=/path/to/llm-models
 
 1. **Native Vulkan LLM Engine & Universelle Config (`modules/llm/native_engine.py`, `data/llm_config.json`):**
    - 0 % Ollama – direkte Steuerung von `llama-server` inkl. statischem MoE-Teil-Offload (`-ncmoe`), Engram-CPU-Offload für Qwen4, MTP Speculative Decoding, automatischer `--mmproj` Vision-Erkennung und Live-Modellwechsel.
-   - **Auto-kategorisierte Config:** Ordnet jedes beliebige GGUF automatisch in 5 universelle Kategorien ein (`dense_small`, `dense_medium`, `dense_large`, `moe_medium`, `moe_large`) + optionale `model_overrides` – direkt bearbeitbar im **Desktop Control Center (`⚙️ LLM-Konfiguration`)**, im **LLM Studio** oder per Texteditor.
+   - **Auto-kategorisierte Config:** Ordnet jedes beliebige GGUF automatisch in 5 universelle Kategorien ein (`dense_small`, `dense_medium`, `dense_large`, `moe_medium`, `moe_large`) + optionale `model_overrides` – direkt bearbeitbar im **Desktop Control Center (`LLM-Konfiguration`)**, im **LLM Studio** oder per Texteditor.
    - Live-Inference- & Kontext-Telemetrie (Standard 32k Kontext für MoE, Füllstandsbalken, Prompt/Gen t/s, MTP-Akzeptanz).
 2. **Moderne Web-Oberflächen & Studios:**
    - **`/` (Classic Dashboard):** ChatGPT/Claude-Style Layout mit einklappbarer Tool- & Gedanken-Timeline, Live-Telemetrie, AMD-GPU-Temp/Last (`atiadlxx.dll`), Live-Kontext-Anzeige, 1-Klick Memory-Hygiene & Modell-Wechsler.
@@ -161,7 +161,7 @@ export PHOENIX_MODELS_DIR=/path/to/llm-models
    - Klartext-Dateien `IDENTITY.md`, `SOUL.md`, `USER.md` + einmaliges, selbstlöschendes `BOOTSTRAP.md`-Kennenlern-Ritual via `update_persona`.
 7. **MCP-Server, Desktop Control Center & Mobile PWA:**
    - Zero-Dependency MCP-Server (`phoenix_mcp_server.py`) für IDE/Agent-Integrationen.
-   - Desktop Control Center (`phoenix_control.py` / `start-phoenix-gui.cmd`) mit Start/Stop/Restart, VRAM-Entladen, Live-Logs & eigenem **`⚙️ LLM-Konfiguration`**-Tab.
+   - Desktop Control Center (`phoenix_control.py` / `start-phoenix-gui.cmd`) mit Start/Stop/Restart, VRAM-Entladen, Live-Logs & eigenem **`LLM-Konfiguration`**-Tab.
    - Installierbare **Mobile PWA** (`/manifest.json`, `/sw.js`) + responsives Handy-Layout.
 8. **Localhost- & Tailscale-Security-Guard (`app.py`):**
    - DNS-Rebinding-Schutz (`Host`-Check erlaubt Localhost, privates LAN und **Tailscale `100.64.0.0/10` / `*.ts.net`**), CSRF-Schutz (`Origin` / `Sec-Fetch-Site`) & Security-Header.
@@ -218,7 +218,7 @@ pip install -r requirements.txt
 
 #### 4. Phoenix starten & Ersteinrichtung
 
-- **Desktop Control Center (empfohlen):** Doppelklick auf `start-phoenix-gui.cmd` -> Klick auf **Start** (LLM-Parameter jederzeit im Tab **`⚙️ LLM-Konfiguration`** anpassbar)
+- **Desktop Control Center (empfohlen):** Doppelklick auf `start-phoenix-gui.cmd` -> Klick auf **Start** (LLM-Parameter jederzeit im Tab **`LLM-Konfiguration`** anpassbar)
 - **Konsole:** `.\start-server.cmd` oder `.\venv\Scripts\python.exe app.py`
 - **Web-Oberflächen im Browser öffnen:**
   - Classic Dashboard: `http://127.0.0.1:5000/`

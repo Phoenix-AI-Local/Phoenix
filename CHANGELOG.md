@@ -1,4 +1,4 @@
-# 📜 Phoenix KI System - Changelog & Patch Notes
+# Phoenix KI System - Changelog & Patch Notes
 
 Alle wichtigen Änderungen, Versionen und Erweiterungen des Phoenix KI-Systems.
 
@@ -9,7 +9,7 @@ Alle wichtigen Änderungen, Versionen und Erweiterungen des Phoenix KI-Systems.
 > [!IMPORTANT]
 > **Meilenstein:** Release von **Version v0.10.0-alpha**. Großes Architektur-, Memory- und Feature-Upgrade: Neues **Phoenix Game Studio (`/gamedev`)** mit Headless-Blender & Vision-Check, massive **Entschlackung von `app.py` (−69 %)**, universelle **auto-kategorisierte `data/llm_config.json`** inkl. GUI-Editor im Control Center, **Memory Brain 2.0** (lokale semantische Suche + Hygiene + 32k dynamischer Kontext) sowie **Tailscale- & Mobile-PWA-Support**.
 
-### 🚀 Neue Features
+### Neue Features
 - **Phoenix Game Studio (`modules/gamedev/`, `/gamedev`):**
   - Autonomer Game-Dev-Agenten-Loop für Web-2D/3D-Spiele (HTML5 Canvas & Three.js) mit Live-Spielvorschau und Dual-Parser (JSON + Qwen3/4 XML Tool-Calls).
   - **Headless Blender 3D-Engine (`blender_engine.py`):** Automatische `.glb`-Generierung inkl. 768×768 Vorschau-Render.
@@ -17,7 +17,7 @@ Alle wichtigen Änderungen, Versionen und Erweiterungen des Phoenix KI-Systems.
   - **Modularer GDD-Konzeptplaner (`docs/`):** Strukturierte Spielkonzepte (`00_VISION.md`, `plan_only`), Live-Telemetrie (`t/s`, GPU, Kontext) und bidirektionale Anbindung an die Phoenix Knowledge Base.
 - **Universelle LLM-Konfiguration (`data/llm_config.json`, `modules/llm/native_engine.py`):**
   - Automatische Klassifizierung beliebiger GGUF-Modelle (inkl. Multi-Part-Splits) in 5 universelle Kategorien (`dense_small`, `dense_medium`, `dense_large`, `moe_medium`, `moe_large`) plus optionale `model_overrides`.
-  - Bearbeitbar direkt im **Desktop Server Control Center** (neuer Tab **`⚙️ LLM-Konfiguration`** in `phoenix_control.py`), im **LLM Studio (`/llm_studio`)** oder in jedem Texteditor.
+  - Bearbeitbar direkt im **Desktop Server Control Center** (neuer Tab **`LLM-Konfiguration`** in `phoenix_control.py`), im **LLM Studio (`/llm_studio`)** oder in jedem Texteditor.
 - **Memory Brain 2.0 (`modules/memory/semantic_search.py`, `modules/memory/api.py`, `modules/chat/api.py`):**
   - Zero-Dependency CPU-Bedeutungs- & Ähnlichkeitssuche (< 2 ms, 0 MB VRAM) mit deutschem/englischem Stemming, N-Gramm-TF-IDF und Konzept-Matching.
   - **1-Klick Memory-Hygiene (`POST /api/memory/hygiene` + Dashboard-Button):** Entfernt abgelaufene, leere und semantisch doppelte Einträge.
@@ -27,7 +27,7 @@ Alle wichtigen Änderungen, Versionen und Erweiterungen des Phoenix KI-Systems.
   - Localhost-Security-Guard erlaubt jetzt zusätzlich **Tailscale IPv4 (`100.64.0.0/10`)** und **MagicDNS (`*.ts.net`)** bei weiterhin striktem Schutz gegen fremde Hosts/CSRF.
   - Installierbare Progressive Web App („Zum Startbildschirm hinzufügen“ inkl. Icon & responsivem Smartphone-Layout).
 
-### 🧹 Architektur & Stabilität
+### Architektur & Stabilität
 - **`app.py` Refactoring (3.284 → 1.020 Zeilen, −69 %):** Auslagerung in 9 saubere API-Module (`modules/remote/api.py`, `modules/coder/api.py`, `modules/filescanner/api.py`, `modules/system_health/api.py` & `checks.py`, `modules/core/pages.py`, `modules/memory/api.py`, `modules/persona/api.py`, `modules/chat/api.py`) → Kaltstart auf ~1,6 s beschleunigt.
 - **Vulkan OOM-Schutz:** Standard-`-ncmoe` für `Qwen4-35B-A3B` auf `22` und `Gemma4-26B-A4B` auf `6` angehoben für sicheren VRAM-Puffer im Multitasking.
 
@@ -38,7 +38,7 @@ Alle wichtigen Änderungen, Versionen und Erweiterungen des Phoenix KI-Systems.
 > [!IMPORTANT]
 > **Meilenstein:** Release von **Version v0.09-alpha**. Umstellung der nativen Vulkan-Engine auf statischen MoE-Teil-Offload (`-ncmoe`) für 16 GB AMD-GPUs, vollständiger Support für **Qwen4-35B-A3B** (inkl. Engram-CPU-Offload & MTP) und **Google Gemma 4 26B-A4B**, Idle-Watchdog-Stabilisierung sowie vollständige Dokumentation aller 29 System-Module inkl. `modules/persona/`.
 
-### 🚀 Neuigkeiten & Verbesserungen
+### Neuigkeiten & Verbesserungen
 - **Native Vulkan MoE Engine (`modules/llm/native_engine.py`):** Statischer MoE-Teil-Offload (`-ncmoe`) statt dynamischem `--moe-cache-mib` verhindert Vulkan-Einzelpuffer-OOMs auf AMD-GPUs; Qwen4-Engram-Tensor-Offload (`-ot per_layer_token_embd.weight=CPU`), MTP Speculative Decoding und Gemma-4-Thinking-Support (`--reasoning-budget 256`).
 - **Idle-Watchdog-Fix (`modules/llm/native_engine.py`):** `touch_activity()` direkt in `ensure_native_server_running()` verhindert unbeabsichtigte Server-Shutdowns nach 30 Minuten Dauerbetrieb.
 - **Persona-Modul & Doku (`modules/persona/`, `modules/README.md`):** OpenClaw-Style Persona-Engine & Onboarding sowie aktualisierte Übersicht aller 29 System-Module.
@@ -56,7 +56,7 @@ Alle wichtigen Änderungen, Versionen und Erweiterungen des Phoenix KI-Systems.
 > [!IMPORTANT]
 > **Meilenstein:** Release von **Version v0.07-alpha** (Virtual Apply Mode & Shadow Simulation Engine). Phoenix simuliert den vollständigen Änderungsprozess auf isolierten Schatten-Kopien (`self_improvement.virtual_apply`), prüft Scope-Creep und verfallende Freigaben (TTL), ohne je Produktivcode direkt zu berühren.
 
-### 🚀 Neuigkeiten & Hauptfunktionen
+### Neuigkeiten & Hauptfunktionen
 
 #### 1. Virtual Apply Engine (`modules/agent/virtual_apply.py`)
 - **Virtual Apply Mode:** Ausführung von Schatten-Patches in einer isolierten Test-Umgebung (`mode: shadow_sandbox_only`).
@@ -73,10 +73,10 @@ Alle wichtigen Änderungen, Versionen und Erweiterungen des Phoenix KI-Systems.
 > [!IMPORTANT]
 > **Meilenstein:** Release von **Version v0.06.2-alpha** (Change Approval & Controlled Execution Gateway). Erzwingt kontrollierte Veränderungen mit lückenlosem Status-Ablauf, Approval-Integrität und automatischer Rollback-Engine.
 
-### 🚀 Neuigkeiten & Hauptfunktionen
+### Neuigkeiten & Hauptfunktionen
 
 #### 1. Change Approval Controller (`modules/agent/approval_controller.py`)
-- **Lückenloser Status-Ablauf:** `proposal_created ➔ critic_reviewed ➔ simulation_passed ➔ approval_pending ➔ approved_for_apply ➔ applied ➔ verified`. Abkürzungen ohne Human Approval sind strikt verboten.
+- **Lückenloser Status-Ablauf:** `proposal_created critic_reviewed simulation_passed approval_pending approved_for_apply applied verified`. Abkürzungen ohne Human Approval sind strikt verboten.
 - **Approval Integrity Protection:** Blockiert Versuche von Agenten, `approval_status = approved` direkt zu manipulieren (`approval_integrity_violation`).
 
 #### 2. Automatic Regression Rollback Engine
@@ -92,7 +92,7 @@ Alle wichtigen Änderungen, Versionen und Erweiterungen des Phoenix KI-Systems.
 > [!IMPORTANT]
 > **Meilenstein:** Release von **Version v0.06.1-alpha** (Improvement Review & Approval Intelligence). Phoenix lernt, die Qualität von Verbesserungsvorschlägen durch einen unabhängigen Critic Agent und einen Prediction Learning Loop präzise zu bewerten.
 
-### 🚀 Neuigkeiten & Hauptfunktionen
+### Neuigkeiten & Hauptfunktionen
 
 #### 1. Proposal Critic Agent (`modules/agent/critic_agent.py`)
 - **Unabhängiges Adversarial Gegen-Review:** Prüft Proposals auf echte Nützlichkeit, Angemessenheit und verhindert verdeckte Regressionen (`security_regression`).
@@ -111,11 +111,11 @@ Alle wichtigen Änderungen, Versionen und Erweiterungen des Phoenix KI-Systems.
 > [!IMPORTANT]
 > **Meilenstein:** Release von **Version v0.06-alpha** (Proposal-Mode Self-Improvement Engine). Phoenix startet kontrollierte Selbstverbesserung strikt im Proposal Mode (`self_improvement.propose` erlaubt; `self_improvement.apply` gesperrt).
 
-### 🚀 Neuigkeiten & Hauptfunktionen
+### Neuigkeiten & Hauptfunktionen
 
 #### 1. Self-Improvement Proposal Engine (`modules/agent/self_improvement.py`)
 - **Strukturierte `improvement_proposals` Entität:** Eigenständige SQLite-Tabelle in `data/phoenix.db` mit den Feldern `proposal_id` (`IMP-...`), `target_module`, `proposal_type`, `risk_category`, `expected_impact`, `simulation_status`, `approval_status`.
-- **Lebenszyklus:** `detected ➔ proposed ➔ reviewed ➔ simulated ➔ evaluated ➔ approved/rejected ➔ applied` (nur per Human Approval Gate erreichbar).
+- **Lebenszyklus:** `detected proposed reviewed simulated evaluated approved/rejected applied` (nur per Human Approval Gate erreichbar).
 
 #### 2. Self-Improvement Boundary Guard
 - **Immutable Core Protection:** Blockiert automatisch Vorschläge zur Modifikation von `CONSTITUTION.md`, `IDENTITY.md`, `event_bus.py`, `trust_engine.py` und `permissions.py` (`reason: immutable_core_protection`).
@@ -131,7 +131,7 @@ Alle wichtigen Änderungen, Versionen und Erweiterungen des Phoenix KI-Systems.
 > [!IMPORTANT]
 > **Meilenstein:** Release von **Version v0.05.1-alpha** (Security Audit, Hardening & Isolation). Empirischer Nachweis der unüberwindbaren Governance-Grenzen vor Beginn von v0.06-alpha (Self-Improvement).
 
-### 🚀 Neuigkeiten & Hauptfunktionen
+### Neuigkeiten & Hauptfunktionen
 
 #### 1. Negative Attack Vector Test-Suite (`tests/test_permission_abuse.py`)
 - **6 automatisierte Härtungs-Tests (`100% PASSED`):**
@@ -153,11 +153,11 @@ Alle wichtigen Änderungen, Versionen und Erweiterungen des Phoenix KI-Systems.
 > [!IMPORTANT]
 > **Meilenstein:** Release von **Version v0.05-alpha** mit vollwertiger 7-Agenten Team-Orchestrierung über den Event Bus. Erreicht den ersten großen Review-Meilenstein vor dem Phase-Gate Stopp.
 
-### 🚀 Neuigkeiten & Hauptfunktionen
+### Neuigkeiten & Hauptfunktionen
 
 #### 1. 7-Agenten Collective Orchestrator Engine (`modules/agent/orchestrator.py`)
 - **Vollständige Kollektiv-Kette:** Ein einziger User-Request durchläuft automatisch das Spezialagenten-Team:
-  `User Request ➔ Planner (DAG) ➔ Security Wächter (RBAC & Human Approval Gate) ➔ Researcher (Trust 2.0) ➔ Coder & Sandbox Tester ➔ Observer (Telemetrie) ➔ Evaluation Agent (Impact)`.
+  `User Request Planner (DAG) Security Wächter (RBAC & Human Approval Gate) Researcher (Trust 2.0) Coder & Sandbox Tester Observer (Telemetrie) Evaluation Agent (Impact)`.
 - **Sicherheits-Blockade bei High-Risk:** Bei Capabilities der Risikoklasse `high` oder `critical` (z. B. Secrets Vault Rotation) stuft der Security Agent den Status auf `halted_by_security` herunter und fordert ein Human Approval Gate.
 - **API Endpoint:** `POST /api/agent/orchestrate`
 
@@ -168,7 +168,7 @@ Alle wichtigen Änderungen, Versionen und Erweiterungen des Phoenix KI-Systems.
 > [!IMPORTANT]
 > **Meilenstein:** Release von **Version v0.04-alpha** mit autonome Systemtelemetrie-Überwachung (Observer Agent) und quantitativem Vorher/Nachher Impact-Benchmarking (Evaluation Agent).
 
-### 🚀 Neuigkeiten & Hauptfunktionen
+### Neuigkeiten & Hauptfunktionen
 
 #### 1. Observer Agent (`v0.04-alpha.1`)
 - **System-Telemetrie & DB-Tracking (`modules/agent/observer_agent.py`):** Überwacht RAM/CPU/VRAM, summiert Dateigrößen aller SQLite-Datenbanken und zählt Rollback-Frequenzen.
@@ -185,7 +185,7 @@ Alle wichtigen Änderungen, Versionen und Erweiterungen des Phoenix KI-Systems.
 > [!IMPORTANT]
 > **Meilenstein:** Release von **Version v0.03-alpha** mit strukturiertem DAG Task Graph Planner und Security Wächter Agent mit Human Approval Gate für risikoreiche Capabilities.
 
-### 🚀 Neuigkeiten & Hauptfunktionen
+### Neuigkeiten & Hauptfunktionen
 
 #### 1. Planner Agent Engine (`v0.03-alpha.1`)
 - **Strukturierter DAG Task Graph Generator (`modules/agent/planning.py`):** Zerlegt User-Prompts in geordnete Teilaufgaben (`task_1`, `task_2`, `task_3`) mit Risiko-Einstufungen, benötigten Capabilities und Abhängigkeiten.
@@ -202,7 +202,7 @@ Alle wichtigen Änderungen, Versionen und Erweiterungen des Phoenix KI-Systems.
 > [!NOTE]
 > **Meilenstein:** Release des **Governance & Telemetrie Dashboards** (`/governance`) zur vollständigen visuellen Transparenz über alle Event-Ketten, Entscheidungs-Historien, Trust-Scores und Capability RBAC Audit-Logs.
 
-### 🚀 Neuigkeiten & Hauptfunktionen
+### Neuigkeiten & Hauptfunktionen
 
 #### 1. Governance & Telemetrie Dashboard UI (`/governance`)
 - **Event Bus Timeline:** Visuelle Prozessketten-Darstellung im UI gruppiert nach `correlation_id`.
@@ -223,7 +223,7 @@ Alle wichtigen Änderungen, Versionen und Erweiterungen des Phoenix KI-Systems.
 > [!IMPORTANT]
 > **Meilenstein:** Offizielles Release von **Version v0.02-alpha** mit Event Bus Backbone, Trust 2.0, Append-Only Decision Memory und Capability RBAC Engine.
 
-### 🚀 Neuigkeiten & Hauptfunktionen
+### Neuigkeiten & Hauptfunktionen
 
 #### 1. Standardisiertes Event Bus Backbone (`v0.02-alpha.1`)
 - **`v1` Envelope Validation:** Erfordert `schema_version == 'v1'`, `source_agent`, `event_type` und zwingend eine `correlation_id` zur Verknüpfung komplexer Multi-Agenten-Prozesse (`modules/core/event_bus.py`).
@@ -231,7 +231,7 @@ Alle wichtigen Änderungen, Versionen und Erweiterungen des Phoenix KI-Systems.
 - **Synchroner/Asynchroner Pub/Sub Dispatcher:** Publiziert System-Events an registrierte Modul-Subskribenten.
 
 #### 2. Revisionssicheres Decision Memory Store (`v0.02-alpha.2`)
-- **Append-Only Versionierung:** Entscheidungen werden **niemals überschrieben**. Lebenszyklus-Änderungen erzeugen fortlaufende Versionen (`v1: proposed` ➔ `v2: reviewed` ➔ `v3: executed` / `v3: rejected`) unter Beibehaltung der `decision_id` (`modules/memory/decision_store.py`).
+- **Append-Only Versionierung:** Entscheidungen werden **niemals überschrieben**. Lebenszyklus-Änderungen erzeugen fortlaufende Versionen (`v1: proposed` `v2: reviewed` `v3: executed` / `v3: rejected`) unter Beibehaltung der `decision_id` (`modules/memory/decision_store.py`).
 - **Automatische Event Bus Traces:** Jeder Phasenwechsel sendet ein entsprechendes Event (`decision.proposed`, `decision.executed`) über den Event Bus.
 - **Capability- & Trust-Snapshot:** Speichert die genutzte Capability (`capability_used`), Alternativen, Risikoscore sowie den Trust-Zustand (`trust_snapshot`).
 
@@ -253,11 +253,11 @@ Alle wichtigen Änderungen, Versionen und Erweiterungen des Phoenix KI-Systems.
 > [!NOTE]
 > **Meilenstein:** Phoenix verlässt offiziell die Prototyp-Phase und tritt in die **Frühe Alpha-Phase (v0.01-alpha)** ein.
 
-### 🚀 Neuigkeiten & Hauptfunktionen
+### Neuigkeiten & Hauptfunktionen
 
 #### 1. Vulkan Native GPU Streaming Engine (`v0.01-alpha.1`)
 - **Native GPU Offloading:** Integration von `llama-server.exe` über Port 8088 mit Vulkan GPU-Beschleunigung (99 GPU-Layer ausgelagert auf AMD Radeon RX 5500 XT).
-- **Streamed Thought Separation (`<think>` Protocol):** Echtzeit-Parsing von Kognitionsblöcken im UI-Dashboard. Gedankengänge werden in der **🧠 Kognition Sidebar** gestreamt, während Antworten und `[TOOL: ...]` Ausführungen strikt im Hauptchat ausgegeben werden.
+- **Streamed Thought Separation (`<think>` Protocol):** Echtzeit-Parsing von Kognitionsblöcken im UI-Dashboard. Gedankengänge werden in der **Kognition Sidebar** gestreamt, während Antworten und `[TOOL: ...]` Ausführungen strikt im Hauptchat ausgegeben werden.
 
 #### 2. Developer Experience & GitOps Integration (`v0.01-alpha.2`)
 - **Auto-Commits bei Patches:** Automatische Erstellung strukturierter Git-Commits (`feat(coder): apply patch for <file>`) nach erfolgreicher Anwendung von Code-Vorschlägen.
@@ -284,7 +284,7 @@ Alle wichtigen Änderungen, Versionen und Erweiterungen des Phoenix KI-Systems.
 
 ---
 
-## 📅 Ältere Meilensteine (Prototyp-Phase)
+## Ältere Meilensteine (Prototyp-Phase)
 
 ### [v0.00-proto] - 2026-07-23
 - Initialer Aufbau der 28 System-Module (`agent`, `coder`, `knowledge`, `memory`, `filescanner`, `jobs`, etc.).
