@@ -1,31 +1,34 @@
-# 🏗️ Phoenix Architecture
+# Phoenix Architecture
 
-Übersicht der zentralen Daten-, Inference- und Sicherheitsflüsse des Phoenix KI-Systems.
+Overview of the core data, inference, studio, memory, and security flows of the Phoenix AI system (`v0.10.1-alpha`).
 
 ---
 
-## 1) End-to-End System-Flow
+## 1) End-to-End System Flow
 
-1. **UI-Layer (`templates/*`, `static/*`):**
-   - `/` Classic Dashboard (`index.html`), `/hud` Phoenix Core HUD (`hud.html`), `/brain` Knowledge Graph (`brain.html`), `/governance`, `/llm_studio`.
-   - Streaming-Chat via Fetch/SSE, stabile Timeline-IDs und Satz-für-Satz-Streaming-TTS (`PhoenixStreamTTS`).
-2. **Flask API Core & Security Middleware (`app.py` + `modules/*/api.py`):**
-   - Localhost-Security-Guard (DNS-Rebinding `Host`-Prüfung, `Origin`/`Sec-Fetch-Site` CSRF-Schutz, Security-Header).
-   - Dynamische Persona- & Onboarding-Injektion aus `data/persona/` (`IDENTITY.md`, `SOUL.md`, `USER.md`, optional `BOOTSTRAP.md`).
-3. **Native Vulkan LLM Engine (`modules/llm/native_engine.py`):**
-   - Steuert `llama-server.exe` (`llama.cpp b13024`) auf Port `8088` mit Vulkan GPU Offloading, `-c 16384`, KV-Cache Quantisierung (`q8_0`/`q4_0`), automatischer GGUF-MTP-Erkennung und MoE-Caching (`-cmoe`).
-   - Normalisiert `system`-Nachrichten für strikte Jinja-Templates (`Qwen3.5` / `Qwen4`) und liefert Live-Telemetrie aus `logs/llama_server.log`.
-4. **Tooling, Plugin-Registry & Sub-Agenten (`modules/llm/tool_calling.py`, `modules/agent/subagent_runner.py`):**
-   - 23+ Core-Tools plus dynamische `@phoenix_tool` Plugins (`modules/*/tools.py`).
-   - Isolierte Sub-Agenten (`researcher`, `coder`, `reviewer`) mit gefilterten Tool-Allowlists und Governance-Attribution.
-5. **Persistenz (`data/phoenix.db`, `Chats/main_chat.json`, `data/persona/`):**
-   - Zentrale SQLite-Datenbank `data/phoenix.db` (WAL-Modus, `busy_timeout`) für `memory_items`, `decisions`, `programming_knowledge`, `jobs`, `rules`, `projects`.
-   - Klartext-Persona-Dateien in `data/persona/` und Chat-Verlauf in `Chats/main_chat.json`.
-6. **Hardware- & Media-Services (`modules/stats/`, `modules/media/`):**
-   - Direkte AMD-GPU-Auslesung (°C & GFX %) über `atiadlxx.dll` (ADL2).
-   - 0-MB-VRAM Audio-TTS (`edge-tts` + Windows SAPI Fallback).
-7. **Externe Integrationen (`phoenix_mcp_server.py`, `phoenix_control.py`):**
-   - Zero-Dependency MCP-Server für IDE-Agents (`phoenix_status`, `phoenix_chat`, `phoenix_teach_memory`, `phoenix_search_memory`, `phoenix_run_subagent`, `phoenix_save_training_example`).
+1. **UI Layer (`templates/*`, `static/*`, `locales/*`):**
+   - `/` Classic Dashboard (`index.html`), `/gamedev` Phoenix Game Studio (`gamedev.html`), `/hud` Phoenix Core HUD (`hud.html`), `/brain` Memory Brain Graph (`brain.html`), `/governance`, `/llm_studio`.
+   - Streaming chat via Fetch/SSE, live context bar, sentence-by-sentence streaming TTS (`PhoenixStreamTTS`), DE/EN localization (`modules/core/i18n.py`), and installable Mobile PWA (`/manifest.json`, `/sw.js`).
+2. **Modular Flask API Core & Security Middleware (`app.py` + `modules/*/api.py`):**
+   - Slimmed `app.py` (~1,000 lines, ~1.6 s cold boot) delegating routes to dedicated API modules (`chat`, `memory`, `persona`, `llm`, `gamedev`, `coder`, `remote`, `filescanner`, `system_health`, `core/pages`).
+   - Security Guard enforcing DNS-rebinding protection (`Host` check allowing localhost, private LAN, and Tailscale `100.64.0.0/10` / `*.ts.net`), CSRF protection (`Origin` / `Sec-Fetch-Site`), and strict security headers.
+   - Dynamic persona & onboarding injection from `data/persona/` (`IDENTITY.md`, `SOUL.md`, `USER.md`, optional `BOOTSTRAP.md`).
+3. **Native Vulkan LLM Engine & Universal Config (`modules/llm/native_engine.py`, `data/llm_config.json`):**
+   - Orchestrates `llama-server` on port `8088` with Vulkan GPU offloading, static MoE partial offload (`-ncmoe`), Engram CPU offload, KV-cache quantization (`q8_0`/`q4_0`), automatic GGUF MTP detection, and automatic `--mmproj` vision projector attachment.
+   - Auto-classifies any GGUF into 5 universal categories (`dense_small`, `dense_medium`, `dense_large`, `moe_medium`, `moe_large`) + optional `model_overrides`, editable via the Desktop Control Center (`phoenix_control.py`) or LLM Studio.
+4. **Memory Brain 2.0 (`modules/memory/`):**
+   - Local zero-dependency CPU semantic & fuzzy search (`semantic_search.py`), timestamp-aware conflict resolution, silent auto-learning, dynamic context window scaling, and 1-click Memory Hygiene (`/api/memory/hygiene`).
+5. **Phoenix Game Studio (`modules/gamedev/`):**
+   - Autonomous 2D/3D web game-dev loop (HTML5 Canvas & Three.js) with headless Blender `.glb` + preview rendering (`blender_engine.py`), local Vulkan `sd-cli` texture/sprite + Vision self-check (`asset_engine.py`), modular `docs/` GDD planner, and bidirectional Knowledge Base integration.
+6. **Tooling, Plugin Registry & Sub-Agents (`modules/llm/tool_calling.py`, `modules/agent/subagent_runner.py`):**
+   - 23+ core tools plus opt-in `@phoenix_tool` plugins (`modules/*/tools.py`).
+   - Isolated sub-agents (`researcher`, `coder`, `reviewer`) with scoped tool allowlists and governance attribution.
+7. **Persistence (`data/phoenix.db`, `data/llm_config.json`, `data/ui_settings.json`, `Chats/main_chat.json`, `data/persona/`):**
+   - Central SQLite database `data/phoenix.db` (WAL mode, `busy_timeout`) for `memory_items`, `decisions`, `programming_knowledge`, `jobs`, `rules`, and `projects`.
+8. **Hardware, Media & External Integrations (`modules/stats/`, `modules/media/`, `phoenix_mcp_server.py`, `phoenix_control.py`):**
+   - Direct AMD GPU telemetry (°C & GFX %) via `atiadlxx.dll` (ADL2) on Windows.
+   - 0-MB-VRAM streaming TTS (`edge-tts` + Windows SAPI fallback).
+   - Zero-dependency MCP server (`phoenix_mcp_server.py`) and cross-platform Desktop Control Center (`phoenix_control.py`).
 
 ---
 
@@ -33,12 +36,12 @@
 
 ```mermaid
 graph TD
-    A[User Prompt / MCP] --> B[Localhost Security Guard]
-    B --> C[Persona & Memory Injection]
+    A[User Prompt / MCP] --> B[Localhost & Tailscale Security Guard]
+    B --> C[Persona, i18n & Semantic Memory Injection]
     C --> D[Native llama-server Vulkan]
     D -->|Tool Call| E[Allowlist & Policy Check]
-    E -->|OK| F[Tool / Sandbox / Sub-Agent]
+    E -->|OK| F[Tool / Sandbox / Blender / Sub-Agent]
     F --> G[Governance Audit Log]
     G --> D
-    D -->|Final Answer| H[Stream + Satz-für-Satz TTS]
+    D -->|Final Answer| H[Stream + Sentence-by-Sentence TTS]
 ```
