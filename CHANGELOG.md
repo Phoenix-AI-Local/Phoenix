@@ -9,6 +9,13 @@
 
 ## English
 
+### [v0.10.1-alpha] - 2026-12-27
+
+- **DE/EN Localization (`modules/core/i18n.py`, `locales/de.json`, `locales/en.json`):**
+  - Added `DE | EN` language switcher in the Web UI topbar (`/api/i18n`) and Desktop Server Control Center (`phoenix_control.py`), persisted in `data/ui_settings.json` (or `PHOENIX_LANG`).
+  - Localized Topbar, Main Dashboard (`/`), LLM Studio (`/llm_studio`), Phoenix Game Studio (`/gamedev`), and the Desktop Control Center.
+  - Main Chat system prompt automatically adapts Phoenix's default response language to the selected UI language.
+
 ### [v0.10.0-alpha] - 2026-12-27
 
 Major architecture, studio, configuration, and memory upgrade.
@@ -57,6 +64,13 @@ Major architecture, studio, configuration, and memory upgrade.
 ---
 
 ## Deutsch
+
+### [v0.10.1-alpha] - 2026-12-27
+
+- **DE/EN Lokalisierung (`modules/core/i18n.py`, `locales/de.json`, `locales/en.json`):**
+  - Neuer `DE | EN` Sprachumschalter in der Web-UI-Topbar (`/api/i18n`) und im Desktop Server Control Center (`phoenix_control.py`), dauerhaft gespeichert in `data/ui_settings.json` (oder per `PHOENIX_LANG`).
+  - Übersetzte Oberflächen für Topbar, Haupt-Dashboard (`/`), LLM Studio (`/llm_studio`), Phoenix Game Studio (`/gamedev`) und das Desktop Control Center.
+  - Der Haupt-Chat passt die Standard-Antwortsprache von Phoenix automatisch an die gewählte Sprache an.
 
 ### [v0.10.0-alpha] - 2026-12-27
 

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de">
+<html lang="{{ lang }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -26,8 +26,8 @@
                 {% if not history %}
                     <div class="chat-welcome" id="chatWelcome">
                         <div class="chat-welcome-icon">🔥</div>
-                        <h2>Wie kann ich dir helfen?</h2>
-                        <p>Lokaler Phoenix AI Workspace · Native Tools, Sub-Agenten &amp; Memory Brain bereit.</p>
+                        <h2>{{ t('chat.welcome_title') }}</h2>
+                        <p>{{ t('chat.welcome_sub') }}</p>
                     </div>
                 {% endif %}
                 {% for message in history %}
@@ -47,7 +47,7 @@
             <div class="chat-input-area">
                 <form id="chatForm" class="chat-form">
                     <div class="chat-input-shell">
-                        <input type="text" id="prompt" class="chat-input" placeholder="Schreib Phoenix eine Nachricht oder nutze das Mikrofon…" autocomplete="off">
+                        <input type="text" id="prompt" class="chat-input" placeholder="{{ t('chat.placeholder') }}" autocomplete="off">
                         <div class="chat-input-actions">
                             <button type="button" id="micBtn" class="btn-icon btn-voice" title="Spracheingabe (Mikrofon)">🎙️</button>
                             <select id="voiceSelect" title="Stimme wählen (spielt kurze Hörprobe)" style="background: rgba(15,23,42,0.85); color: #cbd5e1; border: 1px solid rgba(148,163,184,0.22); border-radius: 8px; padding: 3px 6px; font-size: 0.72rem; outline: none; cursor: pointer; max-width: 122px;">
@@ -73,7 +73,7 @@
             <!-- SYSTEM TELEMETRY -->
             <div class="card">
                 <div class="card-title">
-                    <span>System-Telemetrie</span>
+                    <span>{{ t('dash.telemetry') }}</span>
                     <span id="ollama-dot" class="status-dot status-offline"></span>
                 </div>
                 
@@ -117,16 +117,16 @@
 
             <!-- PHOENIX NATIVE LLM ENGINE -->
             <div class="card">
-                <div class="card-title">Phoenix Native LLM Engine</div>
+                <div class="card-title">{{ t('dash.engine_title') }}</div>
                 
                 <div style="margin-top: 8px; font-size: 0.85rem; color: var(--text-muted);">
-                    <div>Aktives Modell: <strong id="active-model-name" style="color: #fff;">Lädt...</strong></div>
+                    <div>{{ t('dash.active_model') }} <strong id="active-model-name" style="color: #fff;">{{ t('dash.loading') }}</strong></div>
                     <div style="margin-top: 8px; display: flex; gap: 6px; align-items: center;">
-                        <select id="model-switch-select" title="Modell auswählen" style="flex: 1; min-width: 0; background: rgba(15, 23, 42, 0.9); color: #e2e8f0; border: 1px solid rgba(148, 163, 184, 0.25); border-radius: 6px; padding: 5px 8px; font-size: 0.78rem; outline: none; cursor: pointer;">
-                            <option value="">Modelle werden geladen…</option>
+                        <select id="model-switch-select" title="{{ t('dash.active_model') }}" style="flex: 1; min-width: 0; background: rgba(15, 23, 42, 0.9); color: #e2e8f0; border: 1px solid rgba(148, 163, 184, 0.25); border-radius: 6px; padding: 5px 8px; font-size: 0.78rem; outline: none; cursor: pointer;">
+                            <option value="">{{ t('dash.loading_models') }}</option>
                         </select>
-                        <button type="button" id="btn-switch-model" onclick="switchDashboardModel()" class="btn btn-sm btn-primary" style="padding: 5px 10px; font-size: 0.76rem; white-space: nowrap;" title="Ausgewähltes Modell laden">🔄 Laden</button>
-                        <button type="button" id="btn-unload-model" onclick="unloadDashboardModel()" class="btn btn-sm" style="padding: 5px 8px; font-size: 0.76rem; background: rgba(239, 68, 68, 0.16); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3);" title="Modell aus VRAM entladen">⏹️</button>
+                        <button type="button" id="btn-switch-model" onclick="switchDashboardModel()" class="btn btn-sm btn-primary" style="padding: 5px 10px; font-size: 0.76rem; white-space: nowrap;">{{ t('dash.load_btn') }}</button>
+                        <button type="button" id="btn-unload-model" onclick="unloadDashboardModel()" class="btn btn-sm" style="padding: 5px 8px; font-size: 0.76rem; background: rgba(239, 68, 68, 0.16); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3);" title="{{ t('dash.unload_title') }}">⏹️</button>
                     </div>
                     <div id="model-switch-status" style="margin-top: 5px; font-size: 0.75rem; color: #38bdf8; display: none;"></div>
                     <div style="margin-top: 8px;">
@@ -134,14 +134,14 @@
                     </div>
                     <div style="margin-top: 8px; display: flex; justify-content: space-between;">
                         <span>Tokens/s: <strong id="tps" style="color: #4ade80;">32.4</strong></span>
-                        <span>Dauer: <strong id="duration" style="color: #60a5fa;">Auto</strong></span>
+                        <span>{{ t('dash.duration') }} <strong id="duration" style="color: #60a5fa;">Auto</strong></span>
                     </div>
                     <div style="margin-top: 8px; display: flex; justify-content: space-between;">
-                        <span>MTP Akzeptanz: <strong id="mtp-acceptance" style="color: #c084fc;">–</strong></span>
+                        <span>{{ t('dash.mtp_accept') }} <strong id="mtp-acceptance" style="color: #c084fc;">–</strong></span>
                         <span>Draft Max: <strong id="mtp-draft-max" style="color: #94a3b8;">3</strong></span>
                     </div>
                     <div style="margin-top: 8px;">
-                        Status: <strong id="inference-status" class="idle" style="color: #10b981;">🟢 Native Engine Bereit</strong>
+                        Status: <strong id="inference-status" class="idle" style="color: #10b981;">{{ t('dash.status_ready') }}</strong>
                     </div>
                 </div>
             </div>
@@ -149,13 +149,13 @@
             <!-- LIVE INFERENCE & KONTEXT TELEMETRIE (ersetzt doppelte Gedanken-Karte) -->
             <div class="card" style="border: 1px solid rgba(56, 189, 248, 0.25); background: rgba(15, 23, 42, 0.65);">
                 <div class="card-title" style="display: flex; justify-content: space-between; align-items: center;">
-                    <span style="color: #38bdf8; font-weight: 600;">⚡ Live-Inference &amp; Kontext</span>
-                    <span id="live-phase-badge" style="font-size: 0.74rem; color: #94a3b8; font-weight: 600;">Bereit</span>
+                    <span style="color: #38bdf8; font-weight: 600;">{{ t('dash.live_ctx_title') }}</span>
+                    <span id="live-phase-badge" style="font-size: 0.74rem; color: #94a3b8; font-weight: 600;">{{ t('dash.ready') }}</span>
                 </div>
 
                 <div class="telemetry-row" style="margin-top: 10px;">
                     <div class="telemetry-label">
-                        <span>Kontext</span>
+                        <span>{{ t('dash.context') }}</span>
                         <strong id="ctx-usage-val" style="color: #e2e8f0;">0 / 32.768 (0%)</strong>
                     </div>
                     <div class="telemetry-bar-bg">
@@ -165,7 +165,7 @@
 
                 <div class="telemetry-row" id="prompt-progress-row" style="margin-top: 10px; display: none;">
                     <div class="telemetry-label">
-                        <span>⏳ Prompt-Einlesen</span>
+                        <span>{{ t('dash.prompt_reading') }}</span>
                         <strong id="prompt-progress-val" style="color: #38bdf8;">0%</strong>
                     </div>
                     <div class="telemetry-bar-bg">
@@ -181,15 +181,15 @@
 
             <!-- PHOENIX STEUERUNG -->
             <div class="card">
-                <div class="card-title">Phoenix Steuerung</div>
+                <div class="card-title">{{ t('dash.controls_title') }}</div>
                 <div class="control-grid">
-                    <button type="button" onclick="location.href='/hud'" class="btn btn-sm btn-primary" style="background: linear-gradient(135deg, #ea580c, #f59e0b);">🔥 Core HUD</button>
-                    <button type="button" onclick="location.href='/brain'" class="btn btn-sm btn-primary" style="background: linear-gradient(135deg, #0284c7, #6366f1);">🧠 Gehirn</button>
-                    <button type="button" onclick="location.href='/governance'" class="btn btn-sm btn-primary" style="grid-column: span 2; margin-top: 6px; background: linear-gradient(135deg, #059669, #10b981);">🛡️ Governance & Telemetrie</button>
-                    <button type="button" onclick="location.href='/llm_studio'" class="btn btn-sm btn-primary" style="grid-column: span 2; margin-top: 6px;">⚙️ LLM Studio & Fine-Tuning</button>
-                    <button type="button" onclick="startPhoenixOnboarding()" class="btn btn-sm" style="background: rgba(168, 85, 247, 0.18); color: #d8b4fe; border: 1px solid rgba(168, 85, 247, 0.35); margin-top: 6px;">✨ Onboarding</button>
-                    <button type="button" id="btn-memory-hygiene" onclick="runMemoryHygiene()" class="btn btn-sm" style="background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.35); margin-top: 6px;" title="Doppelte & abgelaufene Fakten im Memory Brain bereinigen">🧹 Gedächtnis</button>
-                    <button type="button" onclick="try{localStorage.removeItem('phoenix_last_llm_status')}catch(e){}; location.href='/clear'" class="btn btn-sm" style="grid-column: span 2; background: rgba(255,255,255,0.08); color: #ccc; margin-top: 6px;">🗑️ Chat leeren</button>
+                    <button type="button" onclick="location.href='/hud'" class="btn btn-sm btn-primary" style="background: linear-gradient(135deg, #ea580c, #f59e0b);">Core HUD</button>
+                    <button type="button" onclick="location.href='/brain'" class="btn btn-sm btn-primary" style="background: linear-gradient(135deg, #0284c7, #6366f1);">{{ t('dash.btn_brain') }}</button>
+                    <button type="button" onclick="location.href='/governance'" class="btn btn-sm btn-primary" style="grid-column: span 2; margin-top: 6px; background: linear-gradient(135deg, #059669, #10b981);">{{ t('dash.btn_gov') }}</button>
+                    <button type="button" onclick="location.href='/llm_studio'" class="btn btn-sm btn-primary" style="grid-column: span 2; margin-top: 6px;">{{ t('dash.btn_llm_studio') }}</button>
+                    <button type="button" onclick="startPhoenixOnboarding()" class="btn btn-sm" style="background: rgba(168, 85, 247, 0.18); color: #d8b4fe; border: 1px solid rgba(168, 85, 247, 0.35); margin-top: 6px;">{{ t('dash.btn_onboarding') }}</button>
+                    <button type="button" id="btn-memory-hygiene" onclick="runMemoryHygiene()" class="btn btn-sm" style="background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.35); margin-top: 6px;" title="{{ t('dash.btn_hygiene_title') }}">{{ t('dash.btn_hygiene') }}</button>
+                    <button type="button" onclick="try{localStorage.removeItem('phoenix_last_llm_status')}catch(e){}; location.href='/clear'" class="btn btn-sm" style="grid-column: span 2; background: rgba(255,255,255,0.08); color: #ccc; margin-top: 6px;">{{ t('dash.btn_clear') }}</button>
                 </div>
             </div>
 

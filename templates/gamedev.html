@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de">
+<html lang="{{ lang }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -146,26 +146,26 @@
         <!-- LEFT: PROJECTS, FILES & ASSETS -->
         <aside class="pane">
             <div class="pane-head">
-                <span>Phoenix Game Studio</span>
-                <button class="btn primary" id="btn-new-proj" type="button">+ Neu</button>
+                <span>{{ t('gd.title') }}</span>
+                <button class="btn primary" id="btn-new-proj" type="button">{{ t('gd.new_project') }}</button>
             </div>
             <div class="scroll">
                 <div style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:8px;">
                     <span class="badge" id="st-blender">Blender: ...</span>
-                    <span class="badge" id="st-sd">Texturen: ...</span>
+                    <span class="badge" id="st-sd">Textures: ...</span>
                     <span class="badge" id="st-vision">Vision: ...</span>
                 </div>
 
-                <div class="sec-label">Spielprojekte</div>
+                <div class="sec-label">{{ t('gd.projects') }}</div>
                 <div id="proj-list"></div>
 
-                <div class="sec-label">Konzept & Docs (docs/)</div>
+                <div class="sec-label">{{ t('gd.docs') }}</div>
                 <div id="doc-list" style="color:var(--muted); font-size:0.76rem;">–</div>
 
-                <div class="sec-label">Projekt-Dateien</div>
-                <div id="file-list" style="color:var(--muted); font-size:0.76rem;">Kein Projekt aktiv</div>
+                <div class="sec-label">{{ t('gd.files') }}</div>
+                <div id="file-list" style="color:var(--muted); font-size:0.76rem;">–</div>
 
-                <div class="sec-label">3D-Modelle & Texturen</div>
+                <div class="sec-label">{{ t('gd.assets') }}</div>
                 <div id="asset-grid" class="asset-grid"></div>
             </div>
         </aside>
@@ -196,13 +196,13 @@ Ich kann:
 - Live-Screenshots deines Spiels ansehen & Konsolenfehler automatisch fixen!</div>
             </div>
             <div class="chat-bar">
-                <textarea id="chat-input" placeholder="Beschreibe was gebaut werden soll (z. B. 'Baue einen mittelalterlichen 3D-Schwert-Altar in Blender, lade ihn ins Spiel und füge WASD-Steuerung hinzu')..."></textarea>
+                <textarea id="chat-input" placeholder="{{ t('gd.placeholder') }}"></textarea>
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-                    <span id="chat-status" style="font-size:0.74rem; color:var(--muted);">Bereit</span>
+                    <span id="chat-status" style="font-size:0.74rem; color:var(--muted);">{{ t('dash.ready') }}</span>
                     <div style="display:flex; gap:6px;">
-                        <button class="btn" id="btn-plan-concept" type="button" title="Erstellt zuerst das modulare Spielkonzept in docs/ (ohne wild Code zu schreiben)">Konzept planen</button>
-                        <button class="btn" id="btn-send-screen" type="button" title="Macht einen Live-Screenshot vom Spiel rechts und schickt ihn an die Vision-KI">Screenshot + Vision</button>
-                        <button class="btn primary" id="btn-send" type="button">Bauen / Senden</button>
+                        <button class="btn" id="btn-plan-concept" type="button">{{ t('gd.plan_only') }}</button>
+                        <button class="btn" id="btn-send-screen" type="button">{{ t('gd.vision_btn') }}</button>
+                        <button class="btn primary" id="btn-send" type="button">{{ t('gd.send_btn') }}</button>
                     </div>
                 </div>
             </div>
@@ -211,10 +211,10 @@ Ich kann:
         <!-- RIGHT: LIVE GAME PREVIEW -->
         <section class="pane">
             <div class="pane-head">
-                <span>Live Spiel-Vorschau</span>
+                <span>{{ t('gd.preview') }}</span>
                 <div style="display:flex; gap:6px;">
-                    <button class="btn ghost" id="btn-reload" type="button">Neu laden</button>
-                    <button class="btn ghost" id="btn-open-tab" type="button">Vollbild</button>
+                    <button class="btn ghost" id="btn-reload" type="button">{{ t('gd.reload') }}</button>
+                    <button class="btn ghost" id="btn-open-tab" type="button">{{ t('gd.fullscreen') }}</button>
                 </div>
             </div>
             <div class="preview-wrap">

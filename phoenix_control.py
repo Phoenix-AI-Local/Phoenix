@@ -41,6 +41,19 @@ try:
 except Exception:
     _native_engine = None
 
+try:
+    from modules.core import i18n as _i18n
+except Exception:
+    _i18n = None
+
+
+def _tr(key: str, default: str) -> str:
+    if _i18n is not None:
+        val = _i18n.t(key)
+        if val and val != key:
+            return val
+    return default
+
 # Dark theme palette matching Phoenix Dashboard
 BG_MAIN = "#0b1120"
 BG_CARD = "#111827"
@@ -246,6 +259,15 @@ class PhoenixControlApp:
         )
         self.uptime_label.pack(side="right")
 
+        self._lang_btn = self._make_btn(
+            title_row,
+            ("DE | EN" if (_i18n is None or _i18n.get_language() == "de") else "EN | DE"),
+            self._toggle_language,
+            bg=BG_BTN,
+            fg=ACCENT_BLUE,
+        )
+        self._lang_btn.pack(side="right", padx=(0, 10))
+
         # Status pills row
         status_row = tk.Frame(header, bg=BG_CARD)
         status_row.pack(fill="x", pady=(10, 0))
@@ -280,21 +302,25 @@ class PhoenixControlApp:
         toolbar = tk.Frame(self.root, bg=BG_MAIN)
         toolbar.pack(fill="x", padx=12, pady=(0, 8))
 
-        self.btn_start = self._make_btn(toolbar, "▶ Start", self.start_server, bg="#15803d", active_bg="#16a34a")
+        self.btn_start = self._make_btn(toolbar, _tr("ctrl.start", "Start"), self.start_server, bg="#15803d", active_bg="#16a34a")
         self.btn_start.pack(side="left", padx=(0, 6))
 
-        self.btn_stop = self._make_btn(toolbar, "⏹ Stop", self.stop_server, bg="#b91c1c", active_bg="#dc2626")
+        self.btn_stop = self._make_btn(toolbar, _tr("ctrl.stop", "Stop"), self.stop_server, bg="#b91c1c", active_bg="#dc2626")
         self.btn_stop.pack(side="left", padx=(0, 6))
 
-        self.btn_restart = self._make_btn(toolbar, "🔄 Neustart", self.restart_server, bg="#c2410c", active_bg=ACCENT_ORANGE)
+        self.btn_restart = self._make_btn(toolbar, _tr("ctrl.restart", "Neustart"), self.restart_server, bg="#c2410c", active_bg=ACCENT_ORANGE)
         self.btn_restart.pack(side="left", padx=(0, 14))
 
-        self._make_btn(toolbar, "🌐 Web-UI öffnen", lambda: webbrowser.open(PHOENIX_URL)).pack(side="left", padx=(0, 6))
-        self._make_btn(toolbar, "📊 Metriken", lambda: webbrowser.open(f"{PHOENIX_URL}/metrics_view")).pack(side="left", padx=(0, 6))
-        self._make_btn(toolbar, "🧠 VRAM freigeben (LLM entladen)", self.unload_llm, bg="#1e3a5f", active_bg="#2563eb").pack(side="left", padx=(0, 6))
+        self.btn_open_ui = self._make_btn(toolbar, _tr("ctrl.open_ui", "Web-UI öffnen"), lambda: webbrowser.open(PHOENIX_URL))
+        self.btn_open_ui.pack(side="left", padx=(0, 6))
+        self.btn_metrics = self._make_btn(toolbar, _tr("ctrl.metrics", "Metriken"), lambda: webbrowser.open(f"{PHOENIX_URL}/metrics_view"))
+        self.btn_metrics.pack(side="left", padx=(0, 6))
+        self.btn_unload = self._make_btn(toolbar, _tr("ctrl.unload_vram", "VRAM freigeben (LLM entladen)"), self.unload_llm, bg="#1e3a5f", active_bg="#2563eb")
+        self.btn_unload.pack(side="left", padx=(0, 6))
 
         # Right-side console controls
-        self._make_btn(toolbar, "🧹 Leeren", self.clear_active_console).pack(side="right")
+        self.btn_clear = self._make_btn(toolbar, _tr("ctrl.clear", "Leeren"), self.clear_active_console)
+        self.btn_clear.pack(side="right")
         tk.Checkbutton(
             toolbar,
             text="Auto-Scroll",
@@ -306,9 +332,9 @@ class PhoenixControlApp:
             activeforeground=FG_TEXT,
             font=("Segoe UI", 9),
         ).pack(side="right", padx=(0, 10))
-        tk.Checkbutton(
+        self.chk_compact = tk.Checkbutton(
             toolbar,
-            text="Kompakt-Log",
+            text=_tr("ctrl.compact_log", "Kompakt-Log"),
             variable=self.compact_llama,
             command=self._reload_llama_console,
             bg=BG_MAIN,
@@ -317,15 +343,16 @@ class PhoenixControlApp:
             activebackground=BG_MAIN,
             activeforeground=FG_TEXT,
             font=("Segoe UI", 9, "bold"),
-        ).pack(side="right", padx=(0, 10))
+        )
+        self.chk_compact.pack(side="right", padx=(0, 10))
 
         # ── Tabbed Live Console ────────────────────────────────────────────
         self.notebook = ttk.Notebook(self.root)
         self.notebook.pack(fill="both", expand=True, padx=12, pady=(0, 12))
 
-        self.phoenix_console = self._create_console_tab("Phoenix Server (app.py)")
-        self.llama_console = self._create_console_tab("llama-server.log (LLM / VRAM)")
-        self._create_llm_config_tab("⚙️ LLM-Konfiguration")
+        self.phoenix_console = self._create_console_tab(_tr("ctrl.tab_server", "Phoenix Server (app.py)"))
+        self.llama_console = self._create_console_tab(_tr("ctrl.tab_llama", "llama-server.log (LLM / VRAM)"))
+        self._create_llm_config_tab(_tr("ctrl.tab_config", "LLM-Konfiguration"))
 
     def _create_console_tab(self, title: str) -> tk.Text:
         frame = tk.Frame(self.notebook, bg=BG_CONSOLE)
@@ -628,6 +655,26 @@ class PhoenixControlApp:
                 subprocess.Popen(["xdg-open", LLM_CONFIG_FILE])
         except Exception as exc:
             self._cfg_status_lbl.configure(text=f"Konnte Datei nicht öffnen: {exc}", fg=ACCENT_RED)
+
+    def _toggle_language(self) -> None:
+        if _i18n is None:
+            return
+        cur = _i18n.get_language()
+        nxt = "en" if cur == "de" else "de"
+        _i18n.set_language(nxt)
+        self._lang_btn.configure(text=("DE | EN" if nxt == "de" else "EN | DE"))
+        self.btn_start.configure(text=_tr("ctrl.start", "Start"))
+        self.btn_stop.configure(text=_tr("ctrl.stop", "Stop"))
+        self.btn_restart.configure(text=_tr("ctrl.restart", "Neustart"))
+        self.btn_open_ui.configure(text=_tr("ctrl.open_ui", "Web-UI öffnen"))
+        self.btn_metrics.configure(text=_tr("ctrl.metrics", "Metriken"))
+        self.btn_unload.configure(text=_tr("ctrl.unload_vram", "VRAM freigeben"))
+        self.btn_clear.configure(text=_tr("ctrl.clear", "Leeren"))
+        self.chk_compact.configure(text=_tr("ctrl.compact_log", "Kompakt-Log"))
+        self.notebook.tab(0, text=_tr("ctrl.tab_server", "Phoenix Server (app.py)"))
+        self.notebook.tab(1, text=_tr("ctrl.tab_llama", "llama-server.log (LLM / VRAM)"))
+        self.notebook.tab(2, text=_tr("ctrl.tab_config", "LLM-Konfiguration"))
+        self._append_console("phoenix", f"[Control] Language switched to {nxt.upper()}.\n", "info")
 
     def _format_llama_line(self, line: str) -> Optional[str]:
         if not self.compact_llama.get():

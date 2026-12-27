@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="{{ lang }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -50,8 +50,8 @@
         <!-- PAGE HERO -->
         <div class="page-hero">
             <div class="page-hero-title">
-                <h1>🧠 Phoenix LLM Control Center</h1>
-                <div class="page-hero-subtitle">Steuerung der nativen Embedded Engine (llama.cpp), Provider-Kaskade & Qwen2.5-Coder Fine-Tuning</div>
+                <h1>{{ t('llm.title') }}</h1>
+                <div class="page-hero-subtitle">{{ t('llm.subtitle') }}</div>
                 <div class="hero-badges-row" style="margin-top: 8px;">
                     <span class="badge badge-success"><span class="pulse-circle"></span> Engine: NATIVE_LLAMA_CPP</span>
                     <span class="badge badge-info">Format: GGUF</span>
@@ -61,7 +61,7 @@
 
             <div class="hero-actions-row">
                 <button onclick="loadTelemetry()" class="btn btn-sm btn-secondary">
-                    🔄 Status aktualisieren
+                    {{ t('llm.refresh_status') }}
                 </button>
             </div>
         </div>
@@ -174,10 +174,10 @@
         <div class="glass-panel" style="margin-top: 20px;">
             <div class="glass-panel-header">
                 <div class="glass-panel-title">
-                    <span style="color: #fbbf24;">📦 Lokale .gguf Modelle (Native Engine)</span>
+                    <span style="color: #fbbf24;">{{ t('llm.local_models_title') }}</span>
                 </div>
                 <button class="btn btn-sm btn-secondary" onclick="loadTelemetry()">
-                    🔄 Modell-Liste aktualisieren
+                    {{ t('llm.refresh_models') }}
                 </button>
             </div>
             <div class="glass-panel-body" id="models-list">
@@ -189,23 +189,22 @@
         <div class="glass-panel" style="margin-top: 20px;">
             <div class="glass-panel-header">
                 <div class="glass-panel-title">
-                    <span style="color: #38bdf8;">⚙️ LLM-Engine-Konfiguration (<code>data/llm_config.json</code>)</span>
+                    <span style="color: #38bdf8;">{{ t('llm.config_title') }} (<code>data/llm_config.json</code>)</span>
                 </div>
                 <div style="display:flex; gap:8px; align-items:center;">
-                    <span id="cfg-status-badge" class="badge badge-info">Bereit</span>
-                    <button class="btn btn-sm btn-secondary" type="button" onclick="toggleCfgJson()">📝 Raw JSON</button>
+                    <span id="cfg-status-badge" class="badge badge-info">{{ t('dash.ready') }}</span>
+                    <button class="btn btn-sm btn-secondary" type="button" onclick="toggleCfgJson()">Raw JSON</button>
                 </div>
             </div>
             <div class="glass-panel-body">
                 <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 14px;">
-                    Jedes lokale GGUF-Modell wird automatisch nach Architektur (<strong>Dense</strong> / <strong>MoE</strong>) und Dateigröße einer Kategorie zugeordnet.
-                    Speicherort: <code id="cfg-file-path">data/llm_config.json</code> (hier oder direkt im Texteditor bearbeitbar).
+                    {{ t('llm.config_desc') }} (<code id="cfg-file-path">data/llm_config.json</code>)
                 </p>
 
                 <div id="cfg-form-grid">
                     <!-- 1. GLOBAL DEFAULTS -->
                     <div style="font-size:0.78rem; font-weight:700; text-transform:uppercase; color:#60a5fa; letter-spacing:0.05em; margin-bottom:8px;">
-                        1. Globale Engine-Defaults (gelten für alle Modelle)
+                        {{ t('llm.sec_global') }}
                     </div>
                     <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px;">
                         <div>
@@ -240,14 +239,14 @@
 
                     <!-- 2. UNIVERSAL CATEGORIES -->
                     <div style="font-size:0.78rem; font-weight:700; text-transform:uppercase; color:#34d399; letter-spacing:0.05em; margin-bottom:8px;">
-                        2. Universelle Modell-Kategorien (Auto-Erkennung für jedes GGUF)
+                        {{ t('llm.sec_categories') }}
                     </div>
                     <div style="overflow-x:auto; margin-bottom:16px; border:1px solid var(--border-color); border-radius:10px; background:rgba(7,12,23,0.65);">
                         <table style="width:100%; border-collapse:collapse; font-size:0.8rem;">
                             <thead>
                                 <tr style="text-align:left; color:#94a3b8; border-bottom:1px solid var(--border-color);">
-                                    <th style="padding:8px 10px;">Kategorie</th>
-                                    <th style="padding:8px 10px;">Kontext (-c)</th>
+                                    <th style="padding:8px 10px;">{{ t('llm.col_category') }}</th>
+                                    <th style="padding:8px 10px;">{{ t('llm.col_ctx') }}</th>
                                     <th style="padding:8px 10px;">Batch (-b)</th>
                                     <th style="padding:8px 10px;">uBatch (-ub)</th>
                                     <th style="padding:8px 10px;">CPU-MoE (-ncmoe)</th>
@@ -260,7 +259,7 @@
 
                     <!-- 3. OPTIONAL MODEL OVERRIDES -->
                     <div style="font-size:0.78rem; font-weight:700; text-transform:uppercase; color:#c084fc; letter-spacing:0.05em; margin-bottom:8px;">
-                        3. Modell-Spezifische Overrides (optional – weitere einfach im Raw JSON ergänzen)
+                        {{ t('llm.sec_overrides') }}
                     </div>
                     <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
                         <div>
@@ -286,9 +285,9 @@
                 </div>
 
                 <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:16px;">
-                    <button class="btn btn-primary" type="button" onclick="saveLlmConfig(false)">💾 Speichern</button>
-                    <button class="btn btn-success" type="button" onclick="saveLlmConfig(true)">💾 Speichern &amp; VRAM neu laden</button>
-                    <button class="btn btn-secondary" type="button" onclick="resetLlmConfig()" style="margin-left:auto;">↺ Standardwerte</button>
+                    <button class="btn btn-primary" type="button" onclick="saveLlmConfig(false)">{{ t('llm.btn_save') }}</button>
+                    <button class="btn btn-success" type="button" onclick="saveLlmConfig(true)">{{ t('llm.btn_save_unload') }}</button>
+                    <button class="btn btn-secondary" type="button" onclick="resetLlmConfig()" style="margin-left:auto;">{{ t('llm.btn_reset') }}</button>
                 </div>
             </div>
         </div>

@@ -1,4 +1,4 @@
-# Phoenix AI – Local Autonomous AI Operating System (v0.10.0-alpha)
+# Phoenix AI – Local Autonomous AI Operating System (v0.10.1-alpha)
 
 [English](#english) | [Deutsch](#deutsch)
 
@@ -38,7 +38,7 @@
 7. **MCP Server, Desktop Control Center & Mobile PWA:**
    - Zero-dependency MCP server (`phoenix_mcp_server.py`) for IDE and external agent integrations.
    - Desktop Control Center (`phoenix_control.py` / `start-phoenix-gui.cmd`) with Start/Stop/Restart, VRAM unload, live logs, and built-in **`LLM-Konfiguration`** editor.
-   - Installable **Mobile PWA** (`/manifest.json`, `/sw.js`) + responsive mobile UI.
+   - Installable **Mobile PWA** (`/manifest.json`, `/sw.js`) + responsive mobile UI + **DE/EN Localization** (`locales/de.json`, `locales/en.json`, topbar & Control Center switcher).
 8. **Localhost & Tailscale Security Guard (`app.py`):**
    - DNS rebinding protection (`Host` check allowing localhost, private LAN, and **Tailscale `100.64.0.0/10` / `*.ts.net`**), CSRF protection (`Origin` / `Sec-Fetch-Site`), and security headers.
 
@@ -162,7 +162,7 @@ export PHOENIX_MODELS_DIR=/path/to/llm-models
 7. **MCP-Server, Desktop Control Center & Mobile PWA:**
    - Zero-Dependency MCP-Server (`phoenix_mcp_server.py`) für IDE/Agent-Integrationen.
    - Desktop Control Center (`phoenix_control.py` / `start-phoenix-gui.cmd`) mit Start/Stop/Restart, VRAM-Entladen, Live-Logs & eigenem **`LLM-Konfiguration`**-Tab.
-   - Installierbare **Mobile PWA** (`/manifest.json`, `/sw.js`) + responsives Handy-Layout.
+   - Installierbare **Mobile PWA** (`/manifest.json`, `/sw.js`) + responsives Handy-Layout + **DE/EN Lokalisierung** (`locales/de.json`, `locales/en.json`, Umschalter in Topbar & Control Center).
 8. **Localhost- & Tailscale-Security-Guard (`app.py`):**
    - DNS-Rebinding-Schutz (`Host`-Check erlaubt Localhost, privates LAN und **Tailscale `100.64.0.0/10` / `*.ts.net`**), CSRF-Schutz (`Origin` / `Sec-Fetch-Site`) & Security-Header.
 

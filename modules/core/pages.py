@@ -2,11 +2,30 @@
 
 from __future__ import annotations
 
-from flask import render_template, send_from_directory
+from flask import jsonify, render_template, request, send_from_directory
 import os
+from modules.core import i18n as _i18n
 
 
 def register_core_pages(app, *, chat_manager):
+    @app.context_processor
+    def _inject_i18n():
+        lang = _i18n.get_language()
+        return {
+            "lang": lang,
+            "t": lambda key, **kw: _i18n.t(key, lang=lang, **kw),
+            "i18n_translations": _i18n.get_translations(lang),
+        }
+
+    @app.route("/api/i18n", methods=["GET", "POST"])
+    def api_i18n():
+        if request.method == "POST":
+            data = request.get_json(silent=True) or {}
+            new_lang = _i18n.set_language(str(data.get("lang") or "de"))
+            return jsonify({"ok": True, "lang": new_lang, "supported": list(_i18n.SUPPORTED_LANGS)})
+        cur = _i18n.get_language()
+        return jsonify({"ok": True, "lang": cur, "supported": list(_i18n.SUPPORTED_LANGS)})
+
     @app.route("/module_status")
     @app.route("/module_status_view")
     def module_status_page():

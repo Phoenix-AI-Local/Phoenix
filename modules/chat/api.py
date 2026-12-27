@@ -694,6 +694,16 @@ def register_chat_api(
                 runtime_env_summary = get_system_runtime_environment()
                 workspace_files_summary = get_real_workspace_summary()
 
+                try:
+                    from modules.core.i18n import get_language as _get_ui_lang
+                    _active_lang = _get_ui_lang()
+                except Exception:
+                    _active_lang = "de"
+                _lang_rule = (
+                    "RESPONSE RULE: Respond in English by default (unless the user writes in another language), concise and solution-oriented. Avoid colorful emojis (only plain symbols like ✓ or ✗). NEVER write manual <think> or <tool_call> XML tags in your reply.\n"
+                    if _active_lang == "en"
+                    else "ANTWORT-REGEL: Antworte auf Deutsch, präzise und lösungsorientiert (außer der Nutzer schreibt explizit in einer anderen Sprache). Verzichte auf bunte Emojis (nur schlichte Zeichen wie ✓ oder ✗ sind erlaubt). Schreibe KEINE manuellen <think>-Tags oder <tool_call>-XML-Tags in deine Antwort oder Gedanken.\n"
+                )
                 phoenix_system_prompt = (
                     f"DU BIST PHOENIX AI – EIN LOKALER, AUTONOMER KI-ASSISTENT ({assistant_root()}).\n"
                     f"{runtime_env_summary}\n"
@@ -712,7 +722,7 @@ def register_chat_api(
                     "HARDWARE-KONTEXT (NORMALZUSTAND): Wenn du selbst als lokales MoE-Modell aktiv bist, "
                     "sind hohe CPU-, RAM- und GPU-Auslastung während der Inferenz VÖLLIG NORMAL und dein eigener Rechenbetrieb — melde das NICHT als Problem oder Engpass!\n"
                     f"PHILOSOPHIE: {identity_snippet}\n"
-                    "ANTWORT-REGEL: Antworte auf Deutsch, präzise und lösungsorientiert. Verzichte auf bunte Emojis (nur schlichte Zeichen wie ✓ oder ✗ sind erlaubt). Schreibe KEINE manuellen <think>-Tags oder <tool_call>-XML-Tags in deine Antwort oder Gedanken.\n"
+                    f"{_lang_rule}"
                     "AGENT-AUSFÜHRUNG: Gib NIEMALS eine bloße Zwischenmeldung wie 'Ich lese/analysiere jetzt...' ohne echten Tool-Call aus! "
                     "Solange die Aufgabe nicht fertig ist, rufe SOFORT das nächste Tool auf (z. B. `edit_workspace_file`, danach `get_recent_logs` zum Nachtesten) und antworte dem Nutzer erst, wenn das Ergebnis wirklich fertig und verifiziert ist."
                 )

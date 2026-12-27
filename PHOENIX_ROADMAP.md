@@ -2,7 +2,7 @@
 
 [English](#english) | [Deutsch](#deutsch)
 
-> **Current Release:** `v0.10.0-alpha`  
+> **Current Release:** `v0.10.1-alpha`  
 > **Completed Releases & Changes:** see [`CHANGELOG.md`](CHANGELOG.md)  
 > **Repository:** [Phoenix-AI-Local/Phoenix](https://github.com/Phoenix-AI-Local/Phoenix)
 

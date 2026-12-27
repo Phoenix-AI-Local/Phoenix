@@ -8,47 +8,47 @@
 
     <nav class="nav-links">
         <!-- DIRECT LINK: DASHBOARD -->
-        <a href="/" class="nav-link" data-route="/">🏠 Dashboard</a>
+        <a href="/" class="nav-link" data-route="/">{{ t('nav.dashboard') }}</a>
 
         <!-- DROPDOWN: GOVERNANCE & OPS -->
         <div class="nav-dropdown">
             <button class="nav-link nav-dropdown-toggle" type="button">
-                🛡️ Governance & Ops <span class="dropdown-caret">▾</span>
+                {{ t('nav.governance_ops') }} <span class="dropdown-caret">▾</span>
             </button>
             <div class="dropdown-menu">
                 <a href="/governance" class="dropdown-item" data-route="/governance">
                     <span class="dropdown-icon">🛡️</span>
                     <div>
-                        <div class="dropdown-title">Governance & Integrität</div>
-                        <div class="dropdown-desc">Event-Bus, Decision Memory & RBAC</div>
+                        <div class="dropdown-title">{{ t('nav.governance_title') }}</div>
+                        <div class="dropdown-desc">{{ t('nav.governance_desc') }}</div>
                     </div>
                 </a>
                 <a href="/operations_view" class="dropdown-item" data-route="/operations_view,/operations">
                     <span class="dropdown-icon">⚡</span>
                     <div>
-                        <div class="dropdown-title">Operations Center</div>
-                        <div class="dropdown-desc">Aktionen, Self-Healing & Workflows</div>
+                        <div class="dropdown-title">{{ t('nav.ops_title') }}</div>
+                        <div class="dropdown-desc">{{ t('nav.ops_desc') }}</div>
                     </div>
                 </a>
                 <a href="/jobs_view" class="dropdown-item" data-route="/jobs_view,/jobs">
                     <span class="dropdown-icon">⏱️</span>
                     <div>
-                        <div class="dropdown-title">Job Queue</div>
-                        <div class="dropdown-desc">Asynchrone Tasks & Prioritäten</div>
+                        <div class="dropdown-title">{{ t('nav.jobs_title') }}</div>
+                        <div class="dropdown-desc">{{ t('nav.jobs_desc') }}</div>
                     </div>
                 </a>
                 <a href="/module_status" class="dropdown-item" data-route="/module_status">
                     <span class="dropdown-icon">🧩</span>
                     <div>
-                        <div class="dropdown-title">Module Status</div>
-                        <div class="dropdown-desc">Lifecycle, Health & Guards</div>
+                        <div class="dropdown-title">{{ t('nav.modules_title') }}</div>
+                        <div class="dropdown-desc">{{ t('nav.modules_desc') }}</div>
                     </div>
                 </a>
                 <a href="/scheduler_view" class="dropdown-item" data-route="/scheduler_view,/scheduler">
                     <span class="dropdown-icon">⏰</span>
                     <div>
-                        <div class="dropdown-title">Scheduler & Cron</div>
-                        <div class="dropdown-desc">Zeitgesteuerte Schleifen & Loops</div>
+                        <div class="dropdown-title">{{ t('nav.scheduler_title') }}</div>
+                        <div class="dropdown-desc">{{ t('nav.scheduler_desc') }}</div>
                     </div>
                 </a>
             </div>
@@ -57,49 +57,49 @@
         <!-- DROPDOWN: AI STUDIOS -->
         <div class="nav-dropdown">
             <button class="nav-link nav-dropdown-toggle" type="button">
-                🤖 AI Studios <span class="dropdown-caret">▾</span>
+                {{ t('nav.ai_studios') }} <span class="dropdown-caret">▾</span>
             </button>
             <div class="dropdown-menu">
                 <a href="/llm_studio" class="dropdown-item" data-route="/llm_studio">
                     <span class="dropdown-icon">🧠</span>
                     <div>
-                        <div class="dropdown-title">LLM Studio</div>
-                        <div class="dropdown-desc">Multi-Provider, Routing & Benchmarks</div>
+                        <div class="dropdown-title">{{ t('nav.llm_studio_title') }}</div>
+                        <div class="dropdown-desc">{{ t('nav.llm_studio_desc') }}</div>
                     </div>
                 </a>
                 <a href="/agents_view" class="dropdown-item" data-route="/agents_view,/agents,/agent_factory">
                     <span class="dropdown-icon">👥</span>
                     <div>
-                        <div class="dropdown-title">Multi-Agent Ecosystem</div>
-                        <div class="dropdown-desc">18 Rollen, Factory & Dispatcher</div>
+                        <div class="dropdown-title">{{ t('nav.agents_title') }}</div>
+                        <div class="dropdown-desc">{{ t('nav.agents_desc') }}</div>
                     </div>
                 </a>
                 <a href="/agent_view" class="dropdown-item" data-route="/agent_view,/agent">
                     <span class="dropdown-icon">🎯</span>
                     <div>
-                        <div class="dropdown-title">Agent Studio</div>
-                        <div class="dropdown-desc">Single-Task Agent & Goal Engine</div>
+                        <div class="dropdown-title">{{ t('nav.agent_title') }}</div>
+                        <div class="dropdown-desc">{{ t('nav.agent_desc') }}</div>
                     </div>
                 </a>
                 <a href="/coder_view" class="dropdown-item" data-route="/coder_view,/coder">
                     <span class="dropdown-icon">💻</span>
                     <div>
-                        <div class="dropdown-title">Coder Studio</div>
-                        <div class="dropdown-desc">Autonomer Programmierer & Diffs</div>
+                        <div class="dropdown-title">{{ t('nav.coder_title') }}</div>
+                        <div class="dropdown-desc">{{ t('nav.coder_desc') }}</div>
                     </div>
                 </a>
                 <a href="/sandbox_view" class="dropdown-item" data-route="/sandbox_view,/sandbox">
                     <span class="dropdown-icon">🧪</span>
                     <div>
-                        <div class="dropdown-title">Sandbox Lab</div>
-                        <div class="dropdown-desc">Isolierte Code-Ausführung & Runner</div>
+                        <div class="dropdown-title">{{ t('nav.sandbox_title') }}</div>
+                        <div class="dropdown-desc">{{ t('nav.sandbox_desc') }}</div>
                     </div>
                 </a>
                 <a href="/gamedev" class="dropdown-item" data-route="/gamedev">
                     <span class="dropdown-icon">🎮</span>
                     <div>
-                        <div class="dropdown-title">Game Studio</div>
-                        <div class="dropdown-desc">Web 2D/3D, Blender & Vision-Loop</div>
+                        <div class="dropdown-title">{{ t('nav.gamedev_title') }}</div>
+                        <div class="dropdown-desc">{{ t('nav.gamedev_desc') }}</div>
                     </div>
                 </a>
             </div>
@@ -108,35 +108,35 @@
         <!-- DROPDOWN: KNOWLEDGE & WORKSPACE -->
         <div class="nav-dropdown">
             <button class="nav-link nav-dropdown-toggle" type="button">
-                📚 Knowledge & Workspace <span class="dropdown-caret">▾</span>
+                {{ t('nav.knowledge_workspace') }} <span class="dropdown-caret">▾</span>
             </button>
             <div class="dropdown-menu">
                 <a href="/knowledge_view" class="dropdown-item" data-route="/knowledge_view,/knowledge">
                     <span class="dropdown-icon">📚</span>
                     <div>
-                        <div class="dropdown-title">Knowledge Base</div>
-                        <div class="dropdown-desc">Gelerntes Wissen & Code-Patterns</div>
+                        <div class="dropdown-title">{{ t('nav.knowledge_title') }}</div>
+                        <div class="dropdown-desc">{{ t('nav.knowledge_desc') }}</div>
                     </div>
                 </a>
                 <a href="/memory_view" class="dropdown-item" data-route="/memory_view,/memory">
                     <span class="dropdown-icon">🧠</span>
                     <div>
-                        <div class="dropdown-title">Memory Brain</div>
-                        <div class="dropdown-desc">Persistenter KV-Speicher & Kontext</div>
+                        <div class="dropdown-title">{{ t('nav.memory_title') }}</div>
+                        <div class="dropdown-desc">{{ t('nav.memory_desc') }}</div>
                     </div>
                 </a>
                 <a href="/projects_view" class="dropdown-item" data-route="/projects_view,/projects">
                     <span class="dropdown-icon">📁</span>
                     <div>
-                        <div class="dropdown-title">Projekte & Workspaces</div>
-                        <div class="dropdown-desc">Projektprofile, Verify-Root & Bindings</div>
+                        <div class="dropdown-title">{{ t('nav.projects_title') }}</div>
+                        <div class="dropdown-desc">{{ t('nav.projects_desc') }}</div>
                     </div>
                 </a>
                 <a href="/secrets_view" class="dropdown-item" data-route="/secrets_view,/secrets">
                     <span class="dropdown-icon">🔐</span>
                     <div>
-                        <div class="dropdown-title">Secrets Vault</div>
-                        <div class="dropdown-desc">ENV-Referenzen & Isolation</div>
+                        <div class="dropdown-title">{{ t('nav.secrets_title') }}</div>
+                        <div class="dropdown-desc">{{ t('nav.secrets_desc') }}</div>
                     </div>
                 </a>
             </div>
@@ -145,55 +145,73 @@
         <!-- DROPDOWN: SYSTEM & TOOLS -->
         <div class="nav-dropdown">
             <button class="nav-link nav-dropdown-toggle" type="button">
-                ⚙️ System & Tools <span class="dropdown-caret">▾</span>
+                {{ t('nav.system_tools') }} <span class="dropdown-caret">▾</span>
             </button>
             <div class="dropdown-menu dropdown-menu-right">
                 <a href="/metrics_view" class="dropdown-item" data-route="/metrics_view,/metrics">
                     <span class="dropdown-icon">📊</span>
                     <div>
-                        <div class="dropdown-title">LLM & Tool Metriken</div>
-                        <div class="dropdown-desc">Tokens/s, MTP-Akzeptanz & Tool-Latenzen</div>
+                        <div class="dropdown-title">{{ t('nav.metrics_title') }}</div>
+                        <div class="dropdown-desc">{{ t('nav.metrics_desc') }}</div>
                     </div>
                 </a>
                 <a href="/backup_view" class="dropdown-item" data-route="/backup_view,/backups,/backup">
                     <span class="dropdown-icon">🛡️</span>
                     <div>
-                        <div class="dropdown-title">Backup & Restore</div>
-                        <div class="dropdown-desc">Sicherheitspunkte & Safe-Restore</div>
+                        <div class="dropdown-title">{{ t('nav.backups_title') }}</div>
+                        <div class="dropdown-desc">{{ t('nav.backups_desc') }}</div>
                     </div>
                 </a>
                 <a href="/logs_view" class="dropdown-item" data-route="/logs_view,/logs">
                     <span class="dropdown-icon">📜</span>
                     <div>
-                        <div class="dropdown-title">Observability & Logs</div>
-                        <div class="dropdown-desc">Echtzeit-Streaming aller Module</div>
+                        <div class="dropdown-title">{{ t('nav.logs_title') }}</div>
+                        <div class="dropdown-desc">{{ t('nav.logs_desc') }}</div>
                     </div>
                 </a>
                 <a href="/git_view" class="dropdown-item" data-route="/git_view,/git">
                     <span class="dropdown-icon">🌿</span>
                     <div>
-                        <div class="dropdown-title">Git Version Control</div>
-                        <div class="dropdown-desc">Status, Diff, Branch & Commits</div>
+                        <div class="dropdown-title">{{ t('nav.git_title') }}</div>
+                        <div class="dropdown-desc">{{ t('nav.git_desc') }}</div>
                     </div>
                 </a>
                 <a href="/remote_view" class="dropdown-item" data-route="/remote_view,/remote">
                     <span class="dropdown-icon">🌐</span>
                     <div>
-                        <div class="dropdown-title">Remote Lab</div>
-                        <div class="dropdown-desc">SSH/RDP Hostverwaltung & Execution</div>
+                        <div class="dropdown-title">{{ t('nav.remote_title') }}</div>
+                        <div class="dropdown-desc">{{ t('nav.remote_desc') }}</div>
                     </div>
                 </a>
                 <a href="/integrations_view" class="dropdown-item" data-route="/integrations_view,/integrations">
                     <span class="dropdown-icon">🔗</span>
                     <div>
-                        <div class="dropdown-title">Externe Integrationen</div>
-                        <div class="dropdown-desc">CI/CD Webhooks & Health Probes</div>
+                        <div class="dropdown-title">{{ t('nav.integrations_title') }}</div>
+                        <div class="dropdown-desc">{{ t('nav.integrations_desc') }}</div>
                     </div>
                 </a>
             </div>
         </div>
+
+        <!-- LANGUAGE TOGGLE (DE | EN) -->
+        <div style="display:inline-flex; align-items:center; gap:2px; margin-left:6px; padding:2px; border-radius:8px; background:rgba(15,23,42,0.85); border:1px solid rgba(148,163,184,0.22);">
+            <button type="button" onclick="setPhoenixLang('de')" style="border:none; cursor:pointer; padding:3px 7px; border-radius:6px; font-size:0.72rem; font-weight:700; background:{{ '#2563eb' if lang == 'de' else 'transparent' }}; color:{{ '#fff' if lang == 'de' else '#94a3b8' }};">DE</button>
+            <button type="button" onclick="setPhoenixLang('en')" style="border:none; cursor:pointer; padding:3px 7px; border-radius:6px; font-size:0.72rem; font-weight:700; background:{{ '#2563eb' if lang == 'en' else 'transparent' }}; color:{{ '#fff' if lang == 'en' else '#94a3b8' }};">EN</button>
+        </div>
     </nav>
 </header>
+<script>
+async function setPhoenixLang(code) {
+    try {
+        await fetch("/api/i18n", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ lang: code })
+        });
+        location.reload();
+    } catch (e) {}
+}
+</script>
 
 <style>
 /* CORE STANDALONE TOPBAR STYLES */
