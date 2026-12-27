@@ -46,14 +46,22 @@ def _check_path_policy(raw_path: str) -> Tuple[bool, str, str]:
     if not p:
         return False, "", "Kein Pfad angegeben."
 
+    # Block Windows drive-letter / UNC absolute paths on non-Windows hosts so they are never treated as relative
+    if os.name != "nt" and (re.match(r"^[a-zA-Z]:[\\/]", p) or p.startswith("\\\\")):
+        return (
+            False,
+            p,
+            f"Security-Policy blockiert externen Windows-Pfad außerhalb des Workspace: {p}",
+        )
+
     # Resolve relative paths against Phoenix workspace root
     if not os.path.isabs(p):
         p = os.path.join(_assistant_root(), p)
     abs_p = os.path.abspath(p)
-    low = abs_p.lower()
+    low = abs_p.lower().replace("\\", "/")
 
     for frag in _BLOCKED_PATH_FRAGMENTS:
-        if frag in low:
+        if frag.replace("\\", "/") in low:
             return (
                 False,
                 abs_p,

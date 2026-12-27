@@ -9,6 +9,16 @@
 
 ## English
 
+### [v0.10.2-alpha] - 2026-12-27
+
+- **GitHub CI & Project Standardization:**
+  - Added `.github/workflows/tests.yml` running `py_compile` and `pytest` across Ubuntu and Windows (Python 3.11 & 3.12).
+  - Added `pyproject.toml`, `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, GitHub Issue/PR templates, and `README.md` status badges.
+- **Cross-Platform & CI Test Fixes:**
+  - Fixed missing `Optional` import in `modules/llm/dataset_collector.py`.
+  - Hardened `_check_path_policy()` in `modules/llm/tool_calling.py` to block Windows drive-letter / UNC paths on Linux as outside-workspace access.
+  - Mocked live web search calls in `tests/test_deterministic_dispatcher.py` for deterministic offline CI runs.
+
 ### [v0.10.1-alpha] - 2026-12-27
 
 - **DE/EN Localization (`modules/core/i18n.py`, `locales/de.json`, `locales/en.json`):**
@@ -64,6 +74,16 @@ Major architecture, studio, configuration, and memory upgrade.
 ---
 
 ## Deutsch
+
+### [v0.10.2-alpha] - 2026-12-27
+
+- **GitHub CI & Projekt-Standardisierung:**
+  - Neuer GitHub-Actions-Workflow `.github/workflows/tests.yml` (`py_compile` + `pytest` auf Ubuntu & Windows, Python 3.11 & 3.12).
+  - `pyproject.toml`, `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, Issue-/PR-Templates und Status-Badges in der `README.md` ergänzt.
+- **Cross-Platform- & Test-Fixes:**
+  - Fehlenden `Optional`-Import in `modules/llm/dataset_collector.py` behoben.
+  - `_check_path_policy()` in `modules/llm/tool_calling.py` blockiert Windows-Laufwerkspfade (`C:\...`) jetzt auch unter Linux zuverlässig als Außenzugriff.
+  - Websuche in `tests/test_deterministic_dispatcher.py` für Offline-CI-Umgebungen sauber gemockt.
 
 ### [v0.10.1-alpha] - 2026-12-27
 

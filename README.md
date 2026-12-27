@@ -1,4 +1,9 @@
-# Phoenix AI – Local Autonomous AI Operating System (v0.10.1-alpha)
+# Phoenix AI – Local Autonomous AI Operating System (v0.10.2-alpha)
+
+[![Tests](https://github.com/Phoenix-AI-Local/Phoenix/actions/workflows/tests.yml/badge.svg)](https://github.com/Phoenix-AI-Local/Phoenix/actions/workflows/tests.yml)
+[![Release](https://img.shields.io/github/v/tag/Phoenix-AI-Local/Phoenix?label=version)](https://github.com/Phoenix-AI-Local/Phoenix/releases)
+[![Python](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 [English](#english) | [Deutsch](#deutsch)
 

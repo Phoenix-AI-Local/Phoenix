@@ -68,8 +68,22 @@ class TestDeterministicDispatcher(unittest.TestCase):
         self.assertIsNotNone(ctx)
         self.assertEqual(ctx.get("tool_name"), "gitops_diff")
     def test_exec_web_search(self):
+        from unittest.mock import patch
         from modules.agent.deterministic_dispatcher import exec_web_search
-        res = exec_web_search("Python", limit=2)
+
+        fake_result = {
+            "ok": True,
+            "source": "mock_ci",
+            "items": [
+                {
+                    "title": "Python Official Docs",
+                    "url": "https://docs.python.org/3/",
+                    "snippet": "Official Python programming language documentation.",
+                }
+            ],
+        }
+        with patch("modules.websearch.client.search_web", return_value=fake_result):
+            res = exec_web_search("Python", limit=2)
         self.assertTrue(res.get("ok"))
         self.assertTrue(res.get("count", 0) > 0)
         self.assertIn("Python", res.get("markdown", ""))
@@ -86,7 +100,15 @@ class TestDeterministicDispatcher(unittest.TestCase):
             os.remove(test_file)
 
     def test_get_tool_context_websearch_and_file_create(self):
-        ctx_web = get_tool_context("Recherchiere im Web nach FastAPI")
+        from unittest.mock import patch
+
+        fake_web = {
+            "ok": True,
+            "source": "mock_ci",
+            "items": [{"title": "FastAPI", "url": "https://fastapi.tiangolo.com/", "snippet": "Modern Python web framework."}],
+        }
+        with patch("modules.websearch.client.search_web", return_value=fake_web):
+            ctx_web = get_tool_context("Recherchiere im Web nach FastAPI")
         self.assertIsNotNone(ctx_web)
         self.assertEqual(ctx_web.get("tool_name"), "web_search")
 

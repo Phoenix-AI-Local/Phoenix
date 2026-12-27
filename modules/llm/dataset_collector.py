@@ -8,7 +8,7 @@ import os
 import json
 import sqlite3
 import logging
-from typing import Dict, Any, List
+from typing import Dict, Any, List, Optional
 
 logger = logging.getLogger("phoenix.dataset_collector")
 
