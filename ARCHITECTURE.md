@@ -36,11 +36,11 @@ Overview of the core data, inference, studio, memory, and security flows of the 
 
 ```mermaid
 flowchart TD
-    A["User Prompt / MCP"] --> B["Security Guard\n(Localhost & Tailscale)"]
-    B --> C["Persona, i18n &\nSemantic Memory"]
-    C --> D["Native llama-server\n(Vulkan)"]
+    A["User Prompt\nor MCP"] --> B["Security Guard\nLAN & Tailscale"]
+    B --> C["Persona, i18n\n& Memory"]
+    C --> D["llama-server\n(Vulkan)"]
     D -->|Tool Call| E["Allowlist &\nPolicy Check"]
-    E -->|OK| F["Tool / Sandbox /\nBlender / Sub-Agent"]
+    E -->|OK| F["Tool / Sandbox\n& Sub-Agent"]
     F --> G["Governance\nAudit Log"]
     G --> D
     D -->|Final Answer| H["Live Stream +\nStreaming TTS"]
