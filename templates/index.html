@@ -387,7 +387,7 @@
             if (statusEl) {
                 statusEl.style.display = "block";
                 statusEl.style.color = "#facc15";
-                statusEl.textContent = "⏳ Entlade Modell aus VRAM…";
+                statusEl.textContent = ("{{ lang }}" === "en") ? "Unloading model from VRAM…" : "Entlade Modell aus VRAM…";
             }
 
             try {
@@ -395,7 +395,9 @@
                 const data = await res.json();
                 if (statusEl) {
                     statusEl.style.color = (data && data.ok) ? "#4ade80" : "#f87171";
-                    statusEl.textContent = (data && data.ok) ? "✅ VRAM freigegeben" : `⚠️ ${(data && data.error) || "Fehler"}`;
+                    statusEl.textContent = (data && data.ok)
+                        ? (("{{ lang }}" === "en") ? "VRAM freed" : "VRAM freigegeben")
+                        : ((data && data.error) || (("{{ lang }}" === "en") ? "Error" : "Fehler"));
                     if (data && data.ok) setTimeout(() => { if (statusEl) statusEl.style.display = "none"; }, 3500);
                 }
             } catch (e) {
@@ -413,6 +415,7 @@
         }
 
         function _applyLlmStatusData(data) {
+            const _isEn = "{{ lang }}" === "en";
             const el = document.getElementById("active-model-name");
             if (!el || !data) return 3000;
             let nextPollMs = 3000;
@@ -423,7 +426,7 @@
                 el.textContent = friendly.label;
                 el.title = loadedPath.split(/[\\/]/).pop();
             } else {
-                el.textContent = "Kein Modell geladen (Auto-Load)";
+                el.textContent = _isEn ? "No model loaded (Auto-Load)" : "Kein Modell geladen (Auto-Load)";
                 el.title = "";
             }
             _syncModelDropdown(data?.native?.available_models, loadedPath);
@@ -431,11 +434,11 @@
             const mtpAccEl = document.getElementById("mtp-acceptance");
             const mtpDraftEl = document.getElementById("mtp-draft-max");
             if (mtp && mtpDraftEl) {
-                mtpDraftEl.textContent = mtp.enabled ? String(mtp.draft_n_max ?? 3) : "Aus";
+                mtpDraftEl.textContent = mtp.enabled ? String(mtp.draft_n_max ?? 3) : (_isEn ? "Off" : "Aus");
             }
             if (mtp && mtpAccEl) {
                 if (!mtp.enabled) {
-                    mtpAccEl.textContent = "Inaktiv";
+                    mtpAccEl.textContent = _isEn ? "Inactive" : "Inaktiv";
                     mtpAccEl.style.color = "#64748b";
                 } else if (mtp.last_acceptance_pct !== null && mtp.last_acceptance_pct !== undefined) {
                     const pct = Number(mtp.last_acceptance_pct).toFixed(1);
@@ -443,7 +446,7 @@
                     mtpAccEl.textContent = `${pct}%${detail}`;
                     mtpAccEl.style.color = pct >= 60 ? "#4ade80" : (pct >= 35 ? "#facc15" : "#f87171");
                 } else {
-                    mtpAccEl.textContent = "Bereit (warte auf Chat)";
+                    mtpAccEl.textContent = _isEn ? "Ready" : "Bereit";
                     mtpAccEl.style.color = "#c084fc";
                 }
             }
@@ -474,16 +477,16 @@
 
                 if (phaseEl) {
                     if (live.phase === "prompt") {
-                        phaseEl.textContent = "⏳ Liest Kontext ein";
+                        phaseEl.textContent = _isEn ? "Reading context..." : "Liest Kontext ein...";
                         phaseEl.style.color = "#38bdf8";
                     } else if (live.phase === "generating") {
-                        phaseEl.textContent = "🔥 Generiert…";
+                        phaseEl.textContent = _isEn ? "Generating..." : "Generiert...";
                         phaseEl.style.color = "#4ade80";
                     } else if (live.phase === "offline") {
                         phaseEl.textContent = "Stand-by";
                         phaseEl.style.color = "#64748b";
                     } else {
-                        phaseEl.textContent = "🟢 Bereit";
+                        phaseEl.textContent = _isEn ? "Ready" : "Bereit";
                         phaseEl.style.color = "#10b981";
                     }
                 }
